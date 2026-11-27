@@ -241,7 +241,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       id="game-canvas-container"
       ref={containerRef}
       onMouseMove={handleMouseMove}
-      className="relative w-full h-full overflow-hidden bg-slate-950 select-none touch-none"
+      className="relative w-full h-full overflow-hidden bg-[#0B0F13] select-none touch-none"
     >
       <canvas ref={canvasRef} className="block w-full h-full cursor-crosshair" />
 

@@ -5,15 +5,18 @@ interface VirtualJoystickProps {
   isFloating?: boolean;
   scale?: number;
   opacity?: number;
-  fixedPosition?: { x: number; y: number }; // Percentage 0-100
 }
 
+/**
+ * Scale-accurate Virtual Joystick (Ordnance Bay style).
+ * Uses real pixel dimensions derived from `scale` instead of CSS transform scaling,
+ * and keeps floating touch zones un-transformed so screen coordinates match finger position 1:1.
+ */
 export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
   onMove,
   isFloating = true,
   scale = 1.0,
   opacity = 0.9,
-  fixedPosition,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const pointerIdRef = useRef<number | null>(null);
@@ -21,8 +24,12 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
   const [knobPos, setKnobPos] = useState({ x: 0, y: 0 });
   const [basePos, setBasePos] = useState<{ x: number; y: number } | null>(null);
 
-  const baseRadius = 52 * scale;
-  const maxDistance = 38 * scale;
+  const clampedScale = Math.max(0.6, Math.min(1.5, scale));
+  const baseRadius = Math.round(52 * clampedScale);
+  const baseDiameter = baseRadius * 2;
+  const maxDistance = Math.round(36 * clampedScale);
+  const knobSize = Math.round(44 * clampedScale);
+  const innerRingSize = Math.round(34 * clampedScale);
 
   const updateKnob = useCallback(
     (clientX: number, clientY: number, anchorX: number, anchorY: number) => {
@@ -31,19 +38,18 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
       const dist = Math.hypot(dx, dy);
       const angle = Math.atan2(dy, dx);
 
-      // In floating mode: if finger drags beyond maxDistance, slightly pull the base along!
-      if (isFloating && dist > maxDistance * 1.5) {
+      if (isFloating && dist > maxDistance * 1.55) {
         const pullFactor = 0.25;
-        const pullDx = (dist - maxDistance * 1.5) * Math.cos(angle) * pullFactor;
-        const pullDy = (dist - maxDistance * 1.5) * Math.sin(angle) * pullFactor;
+        const pullDx = (dist - maxDistance * 1.55) * Math.cos(angle) * pullFactor;
+        const pullDy = (dist - maxDistance * 1.55) * Math.sin(angle) * pullFactor;
         setBasePos((prev) => (prev ? { x: prev.x + pullDx, y: prev.y + pullDy } : null));
       }
 
       const clampedDist = Math.min(dist, maxDistance);
-      const knobX = Math.cos(angle) * clampedDist;
-      const knobY = Math.sin(angle) * clampedDist;
-
-      setKnobPos({ x: knobX, y: knobY });
+      setKnobPos({
+        x: Math.cos(angle) * clampedDist,
+        y: Math.sin(angle) * clampedDist,
+      });
 
       if (dist > 4) {
         onMove(angle);
@@ -68,11 +74,9 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
     if (isFloating) {
       setBasePos({ x: e.clientX, y: e.clientY });
       setKnobPos({ x: 0, y: 0 });
-    } else {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
-        updateKnob(e.clientX, e.clientY, rect.left + rect.width / 2, rect.top + rect.height / 2);
-      }
+    } else if (containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      updateKnob(e.clientX, e.clientY, rect.left + rect.width / 2, rect.top + rect.height / 2);
     }
   };
 
@@ -92,9 +96,7 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
       pointerIdRef.current = null;
       setActive(false);
       setKnobPos({ x: 0, y: 0 });
-      if (isFloating) {
-        setBasePos(null);
-      }
+      if (isFloating) setBasePos(null);
       try {
         (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
       } catch {
@@ -120,60 +122,82 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
     };
   }, [isFloating]);
 
-  // If floating joystick mode: render an invisible touch catcher on the left half of the screen
+  const renderDial = () => (
+    <>
+      <div
+        className={`w-full h-full rounded-full border-2 flex items-center justify-center relative transition-colors duration-150 ${
+          active
+            ? 'bg-[#0B0F13]/80 border-[#F5A623]'
+            : 'bg-[#0B0F13]/65 border-[#333F50]'
+        } backdrop-blur-sm`}
+      >
+        <div className="absolute w-full h-px bg-[#98A3B3]/20 pointer-events-none" />
+        <div className="absolute h-full w-px bg-[#98A3B3]/20 pointer-events-none" />
+        <div
+          className="rounded-full border border-[#3B4758]/70 pointer-events-none"
+          style={{ width: innerRingSize, height: innerRingSize }}
+        />
+      </div>
+
+      <div
+        className={`absolute left-1/2 top-1/2 rounded-full pointer-events-none flex items-center justify-center border-2 transition-colors duration-100 ${
+          active
+            ? 'bg-[#F5A623] border-[#FFE4B5] shadow-md'
+            : 'bg-[#1B222C] border-[#4B5A70]'
+        }`}
+        style={{
+          width: knobSize,
+          height: knobSize,
+          marginLeft: -knobSize / 2,
+          marginTop: -knobSize / 2,
+          transform: `translate3d(${knobPos.x}px, ${knobPos.y}px, 0)`,
+        }}
+      >
+        <div
+          className={`rounded-full ${active ? 'bg-[#0B0F13]' : 'bg-[#F5A623]'}`}
+          style={{
+            width: Math.max(8, Math.round(knobSize * 0.24)),
+            height: Math.max(8, Math.round(knobSize * 0.24)),
+          }}
+        />
+      </div>
+    </>
+  );
+
+  // Floating joystick: rendered directly in viewport coordinates (no transformed ancestor!)
   if (isFloating) {
     return (
       <>
-        {/* Touch zone catcher */}
         <div
           id="floating-joystick-touch-zone"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className="fixed left-0 bottom-0 w-[50vw] h-[75vh] touch-none select-none z-30 pointer-events-auto"
-          style={{
-            touchAction: 'none',
-          }}
+          className="fixed left-0 bottom-0 w-[46vw] h-[68vh] touch-none select-none z-20 pointer-events-auto"
+          style={{ touchAction: 'none' }}
         />
 
-        {/* Floating Joystick rendered dynamically under user's finger */}
         {active && basePos && (
           <div
             id="floating-joystick-body"
-            className="fixed pointer-events-none select-none z-40 transition-transform duration-75"
+            className="fixed pointer-events-none select-none z-40"
             style={{
               left: `${basePos.x - baseRadius}px`,
               top: `${basePos.y - baseRadius}px`,
-              width: `${baseRadius * 2}px`,
-              height: `${baseRadius * 2}px`,
+              width: `${baseDiameter}px`,
+              height: `${baseDiameter}px`,
               opacity,
             }}
           >
-            {/* Outer base ring */}
-            <div className="w-full h-full rounded-full border-2 bg-cyan-950/50 border-cyan-400 shadow-[0_0_25px_rgba(6,182,212,0.6)] backdrop-blur-md flex items-center justify-center relative">
-              {/* Guidelines */}
-              <div className="absolute w-full h-[1px] bg-cyan-400/30" />
-              <div className="absolute h-full w-[1px] bg-cyan-400/30" />
-              <div className="w-9 h-9 rounded-full border border-cyan-400/40" />
-            </div>
-
-            {/* Knob */}
-            <div
-              className="absolute left-1/2 top-1/2 -ml-6 -mt-6 w-12 h-12 rounded-full bg-gradient-to-tr from-cyan-600 to-cyan-300 shadow-[0_0_20px_#22d3ee] border-2 border-white flex items-center justify-center"
-              style={{
-                transform: `translate3d(${knobPos.x}px, ${knobPos.y}px, 0)`,
-              }}
-            >
-              <div className="w-3 h-3 rounded-full bg-white animate-pulse" />
-            </div>
+            {renderDial()}
           </div>
         )}
       </>
     );
   }
 
-  // Fixed position joystick mode
+  // Fixed joystick: true layout dimensions so neighbors never collide
   return (
     <div
       id="virtual-joystick-container"
@@ -181,41 +205,15 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      className="relative flex items-center justify-center select-none touch-none cursor-pointer"
+      onPointerCancel={handlePointerUp}
+      className="relative flex items-center justify-center select-none touch-none cursor-pointer shrink-0"
       style={{
-        width: baseRadius * 2,
-        height: baseRadius * 2,
+        width: baseDiameter,
+        height: baseDiameter,
         opacity,
       }}
     >
-      {/* Outer base ring */}
-      <div
-        id="joystick-base"
-        className={`w-full h-full rounded-full border-2 flex items-center justify-center transition-colors duration-200 ${
-          active
-            ? 'bg-cyan-950/50 border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.5)]'
-            : 'bg-slate-900/60 border-slate-700/80 shadow-xl'
-        } backdrop-blur-md`}
-      >
-        <div className="absolute w-full h-[1px] bg-cyan-500/20" />
-        <div className="absolute h-full w-[1px] bg-cyan-500/20" />
-        <div className="w-9 h-9 rounded-full border border-cyan-500/30" />
-      </div>
-
-      {/* Interactive analog knob */}
-      <div
-        id="joystick-knob"
-        className={`absolute rounded-full pointer-events-none transition-transform duration-75 flex items-center justify-center ${
-          active
-            ? 'w-12 h-12 bg-gradient-to-tr from-cyan-600 to-cyan-300 shadow-[0_0_15px_#22d3ee] border-2 border-white'
-            : 'w-10 h-10 bg-slate-700/80 border-2 border-cyan-500/40'
-        }`}
-        style={{
-          transform: `translate3d(${knobPos.x}px, ${knobPos.y}px, 0)`,
-        }}
-      >
-        <div className={`w-3 h-3 rounded-full ${active ? 'bg-white' : 'bg-cyan-400'}`} />
-      </div>
+      {renderDial()}
     </div>
   );
 };

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { EmoteType } from '../types';
 import { EMOTES } from '../utils/emotes';
-import { MessageSquare, ChevronUp, ChevronDown, Sparkles } from 'lucide-react';
+import { MessageSquare, ChevronUp, ChevronDown, Radio } from 'lucide-react';
 import { playRetroButtonClick } from '../utils/audio';
 
 interface EmoteBarProps {
@@ -14,29 +14,25 @@ export const EmoteBar: React.FC<EmoteBarProps> = ({ onTriggerEmote, disabled }) 
   const [cooldown, setCooldown] = useState(false);
   const [activeEmoteId, setActiveEmoteId] = useState<EmoteType | null>(null);
 
-  const handleEmote = (emoteId: EmoteType, e?: React.MouseEvent | React.TouchEvent | React.PointerEvent) => {
-    if (e) {
-      e.stopPropagation();
-    }
-    if (disabled || cooldown) return;
+  const handleEmote = useCallback(
+    (emoteId: EmoteType, e?: React.MouseEvent | React.TouchEvent | React.PointerEvent) => {
+      if (e) e.stopPropagation();
+      if (disabled || cooldown) return;
 
-    playRetroButtonClick();
-    setActiveEmoteId(emoteId);
-    onTriggerEmote(emoteId);
-    setCooldown(true);
+      playRetroButtonClick();
+      setActiveEmoteId(emoteId);
+      onTriggerEmote(emoteId);
+      setCooldown(true);
+      setIsOpen(false);
 
-    setTimeout(() => {
-      setActiveEmoteId(null);
-    }, 700);
-
-    setTimeout(() => {
-      setCooldown(false);
-    }, 1200);
-  };
+      setTimeout(() => setActiveEmoteId(null), 700);
+      setTimeout(() => setCooldown(false), 1200);
+    },
+    [disabled, cooldown, onTriggerEmote]
+  );
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Hotkeys 1-6 when not typing in an input
       if (
         ['1', '2', '3', '4', '5', '6'].includes(e.key) &&
         !disabled &&
@@ -51,87 +47,83 @@ export const EmoteBar: React.FC<EmoteBarProps> = ({ onTriggerEmote, disabled }) 
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [disabled, cooldown]);
+  }, [disabled, cooldown, handleEmote]);
 
   return (
     <div
       id="hud-emote-bar"
-      className="pointer-events-auto select-none font-cyber flex flex-col items-start z-50 touch-manipulation"
+      className="pointer-events-auto select-none flex flex-col items-start z-40 touch-manipulation"
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {/* Expanded Emote Menu */}
+      {/* Expanded Taunts Drawer — safely constrained to viewport width */}
       {isOpen && (
-        <div className="mb-2 p-2 rounded-2xl bg-slate-950/95 border-2 border-cyan-400 shadow-[0_0_30px_rgba(6,182,212,0.45)] backdrop-blur-md grid grid-cols-2 xs:grid-cols-3 gap-1.5 animate-in slide-in-from-bottom-2 duration-150 max-w-[340px]">
+        <div className="mb-2 p-2 rounded-xl bg-[#0D1117]/95 border border-[#3B4758] shadow-2xl backdrop-blur-md grid grid-cols-2 xs:grid-cols-3 gap-1.5 w-[min(320px,calc(100vw-24px))]">
           {EMOTES.map((emote, idx) => {
             const isBroadcasting = activeEmoteId === emote.id;
+            const cleanText = emote.label || emote.badgeText.replace(/^[^\w\s]+/, '').trim();
+
             return (
               <button
                 key={emote.id}
                 type="button"
                 onClick={(e) => handleEmote(emote.id, e)}
                 disabled={cooldown}
-                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-left transition-all active:scale-95 touch-manipulation cursor-pointer select-none ${
+                className={`flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border text-left transition-colors active:scale-95 cursor-pointer min-w-0 ${
                   isBroadcasting
-                    ? 'border-yellow-400 bg-yellow-500/30 text-yellow-300 shadow-[0_0_15px_rgba(250,204,21,0.5)]'
-                    : 'border-slate-800 bg-slate-900/90 hover:bg-slate-800 hover:border-cyan-400 text-slate-200'
-                } ${cooldown ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    ? 'border-[#F5A623] bg-[#F5A623]/20 text-[#F5A623]'
+                    : 'border-[#28313E] bg-[#141921] hover:border-[#3B4758] text-[#F1F3F5]'
+                } ${cooldown ? 'opacity-55 cursor-not-allowed' : ''}`}
               >
-                <span className="text-xl shrink-0">{emote.icon}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-tight text-white truncate">
-                    {emote.badgeText.replace(/^[^\w\s]+/, '').trim()}
-                  </div>
-                  <div className="text-[8px] sm:text-[9px] text-slate-400 font-mono">
-                    HOTKEY [{idx + 1}]
-                  </div>
-                </div>
+                <span className="font-display text-xs font-bold uppercase tracking-wide truncate">
+                  {cleanText}
+                </span>
+                <span className="font-num text-[10px] text-[#98A3B3] shrink-0">
+                  [{idx + 1}]
+                </span>
               </button>
             );
           })}
         </div>
       )}
 
-      {/* Main Bar Controls */}
+      {/* Compact Control Row */}
       <div className="flex items-center gap-1.5">
-        {/* Quick Taunt (Instant 1-tap broadcast of first / active taunt) */}
         <button
           type="button"
           id="btn-quick-taunt"
           onClick={(e) => handleEmote(EMOTES[0].id, e)}
           disabled={cooldown}
-          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border font-cyber font-black text-xs uppercase tracking-wider backdrop-blur-md shadow-md transition-all active:scale-95 cursor-pointer touch-manipulation select-none ${
+          className={`h-9 px-2.5 rounded-lg border font-display font-bold text-xs uppercase tracking-wide flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer ${
             activeEmoteId === EMOTES[0].id
-              ? 'bg-yellow-400 text-slate-950 border-yellow-300'
-              : 'bg-slate-900/95 text-rose-300 border-rose-500/50 hover:border-rose-400 hover:bg-slate-800'
+              ? 'bg-[#F5A623] text-[#0B0F13] border-[#FFCA66]'
+              : 'ob-hud-plate text-[#F1F3F5] hover:border-[#F5A623]/60'
           } ${cooldown ? 'opacity-50 cursor-not-allowed' : ''}`}
-          title="Quick Broadcast Taunt [Hotkey 1]"
+          title="Quick Broadcast Taunt [1]"
+          aria-label="Quick Broadcast Taunt"
         >
-          <span className="text-sm shrink-0">{EMOTES[0].icon}</span>
-          <span className="text-[10px] sm:text-[11px] hidden xs:inline">{EMOTES[0].label || 'TAUNT'}</span>
+          <Radio className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
+          <span className="hidden xs:inline">{EMOTES[0].label}</span>
         </button>
 
-        {/* Toggle full Taunts Menu */}
         <button
           type="button"
           id="btn-toggle-taunts"
           onClick={(e) => {
             e.stopPropagation();
             playRetroButtonClick();
-            setIsOpen(!isOpen);
+            setIsOpen((prev) => !prev);
           }}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-cyber font-black text-xs uppercase tracking-wider backdrop-blur-md shadow-md transition-all active:scale-95 cursor-pointer touch-manipulation select-none ${
+          className={`h-9 px-2.5 rounded-lg border font-display font-bold text-xs uppercase tracking-wide flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer ${
             isOpen
-              ? 'bg-cyan-500 text-slate-950 border-cyan-300 shadow-[0_0_20px_rgba(6,182,212,0.5)]'
-              : 'bg-slate-900/95 text-cyan-300 border-cyan-500/50 hover:border-cyan-400 hover:bg-slate-800'
+              ? 'bg-[#F5A623] text-[#0B0F13] border-[#FFCA66]'
+              : 'ob-hud-plate text-[#98A3B3] hover:text-[#F1F3F5] hover:border-[#3B4758]'
           }`}
-          title="Open Taunt Emotes Drawer [Hotkeys 1-6]"
+          title="Taunts Drawer [1-6]"
+          aria-expanded={isOpen}
         >
           <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-          <span className="text-[10px] sm:text-[11px]">ALL TAUNTS</span>
-          <span className="px-1 py-0.2 rounded bg-cyan-950/60 text-cyan-300 font-mono text-[9px] border border-cyan-500/30 hidden xs:inline">
-            [1-6]
-          </span>
+          <span>TAUNTS</span>
           {isOpen ? (
             <ChevronDown className="w-3.5 h-3.5 shrink-0" />
           ) : (

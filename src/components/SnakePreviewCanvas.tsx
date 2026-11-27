@@ -1,7 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-import { SkinDef } from '../types';
+import { SkinDef, Snake } from '../types';
 import { GameRenderer } from '../game/GameRenderer';
-import { Snake } from '../types';
 
 interface SnakePreviewCanvasProps {
   skin: SkinDef;
@@ -13,8 +12,8 @@ interface SnakePreviewCanvasProps {
 export const SnakePreviewCanvas: React.FC<SnakePreviewCanvasProps> = ({
   skin,
   weaponType = 'ar',
-  width = 280,
-  height = 180,
+  width = 360,
+  height = 148,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -33,35 +32,44 @@ export const SnakePreviewCanvas: React.FC<SnakePreviewCanvasProps> = ({
       time += 0.04;
       ctx.clearRect(0, 0, width, height);
 
-      // Cyber backdrop grid
-      ctx.fillStyle = '#0b1120';
+      // Matte Ordnance Bay inspection bed
+      ctx.fillStyle = '#090C10';
       ctx.fillRect(0, 0, width, height);
 
-      ctx.strokeStyle = 'rgba(30, 41, 59, 0.4)';
+      // Subtle machined drafting grid
+      ctx.strokeStyle = 'rgba(40, 49, 62, 0.45)';
       ctx.lineWidth = 1;
-      const step = 25;
+      const step = 28;
       for (let x = 0; x < width; x += step) {
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, height);
         ctx.stroke();
       }
       for (let y = 0; y < height; y += step) {
         ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(width, y + 0.5);
         ctx.stroke();
       }
+
+      // Subtle center horizon line
+      ctx.strokeStyle = 'rgba(245, 166, 35, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(0, Math.round(height / 2) + 0.5);
+      ctx.lineTo(width, Math.round(height / 2) + 0.5);
+      ctx.stroke();
 
       // Generate slithering snake segments
       const segmentCount = 14;
       const segments = [];
-      const centerX = width * 0.55;
+      const centerX = width * 0.58;
       const centerY = height * 0.5;
+      const waveAmp = Math.min(18, height * 0.15);
 
       for (let i = 0; i < segmentCount; i++) {
         const offset = i * 14;
-        const wave = Math.sin(time * 2 - i * 0.45) * 18;
+        const wave = Math.sin(time * 2 - i * 0.45) * waveAmp;
         const x = centerX - offset;
         const y = centerY + wave;
         const angle = i === 0 ? Math.cos(time * 2) * 0.35 : Math.atan2(wave, 14);
@@ -109,16 +117,16 @@ export const SnakePreviewCanvas: React.FC<SnakePreviewCanvasProps> = ({
   }, [skin, weaponType, width, height]);
 
   return (
-    <div className="relative rounded-xl overflow-hidden border border-slate-700/80 shadow-inner max-w-full w-full flex items-center justify-center">
+    <div className="relative ob-panel-inset ob-reticle-corners overflow-hidden w-full flex items-center justify-center">
       <canvas
         ref={canvasRef}
         width={width}
         height={height}
-        className="block max-w-full h-auto"
+        className="block w-full h-auto"
         style={{ aspectRatio: `${width}/${height}`, maxHeight: `${height}px` }}
       />
-      <div className="absolute bottom-2 right-2.5 bg-slate-900/80 px-2 py-0.5 rounded text-[10px] font-cyber font-bold text-cyan-400 border border-cyan-500/30 backdrop-blur-sm pointer-events-none">
-        PREVIEW
+      <div className="absolute bottom-2 right-2.5 bg-[#0B0F13]/90 px-2 py-0.5 rounded border border-[#28313E] font-num text-[10px] font-bold text-[#98A3B3] tracking-wider uppercase pointer-events-none">
+        LIVE BAY
       </div>
     </div>
   );

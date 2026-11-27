@@ -1,7 +1,7 @@
 import React from 'react';
 import { Snake } from '../types';
 import { getArchetypeAbility } from '../utils/archetypeAbilities';
-import { Sparkles, Shield, Flame, Zap, Compass, RefreshCw } from 'lucide-react';
+import { SnakeAvatar } from './SnakeAvatar';
 
 interface AbilityButtonProps {
   player: Snake | null;
@@ -10,6 +10,11 @@ interface AbilityButtonProps {
   opacity?: number;
 }
 
+/**
+ * Scale-accurate Ability Trigger Button (Ordnance Bay style).
+ * Computes real pixel dimensions from `scale` instead of CSS transform scaling,
+ * preventing overlap with Boost & Aim controls at every scale setting (60%-150%).
+ */
 export const AbilityButton: React.FC<AbilityButtonProps> = ({
   player,
   onTrigger,
@@ -24,15 +29,20 @@ export const AbilityButton: React.FC<AbilityButtonProps> = ({
   const activeTimer = player.abilityActiveTimer || 0;
   const isReady = cooldownTimer <= 0;
   const isActive = activeTimer > 0;
+  const cdRatio = !isReady ? Math.min(1, cooldownTimer / abilityDef.activeCooldown) : 0;
 
-  // Percentage of cooldown elapsed (for radial sweep indicator)
-  const cdRatio = !isReady ? cooldownTimer / abilityDef.activeCooldown : 0;
+  const s = Math.max(0.6, Math.min(1.5, scale));
+  const btnSize = Math.round(54 * s);
+  const avatarSize = Math.round(30 * s);
+  const labelMaxW = Math.max(66, Math.round(78 * s));
+  const labelFontSize = Math.max(9, Math.round(10 * s));
+
+  const avatarId = archetype === 'blackhole' || archetype === 'phantom' ? 'void' : archetype;
 
   const handlePointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (isReady && !player.isDead) {
-      // Small tactile haptic feedback
       try {
         if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
           navigator.vibrate(25);
@@ -46,88 +56,46 @@ export const AbilityButton: React.FC<AbilityButtonProps> = ({
 
   return (
     <div
-      className="flex flex-col items-center pointer-events-auto select-none"
-      style={{
-        transform: `scale(${scale})`,
-        transformOrigin: 'bottom center',
-        opacity: opacity,
-      }}
+      className="flex flex-col items-center pointer-events-auto select-none shrink-0"
+      style={{ opacity, gap: Math.max(4, Math.round(5 * s)) }}
     >
-      {/* Dynamic Status / Active Timer Pill */}
+      {/* Status Pill */}
       <div
-        className="mb-1 px-2 py-0.5 rounded-full font-cyber text-[8px] sm:text-[9px] font-black uppercase tracking-wider flex items-center gap-1 border transition-all"
-        style={{
-          backgroundColor: isActive
-            ? `${abilityDef.themeColor}33`
+        className={`px-2 py-0.5 rounded-md font-num font-bold uppercase tracking-wider border leading-none whitespace-nowrap ${
+          isActive
+            ? 'bg-[#F5A623] border-[#FFCA66] text-[#0B0F13]'
             : isReady
-            ? 'rgba(15, 23, 42, 0.85)'
-            : 'rgba(15, 23, 42, 0.7)',
-          borderColor: isActive
-            ? abilityDef.themeColor
-            : isReady
-            ? `${abilityDef.themeColor}99`
-            : 'rgba(71, 85, 105, 0.5)',
-          color: isActive
-            ? '#ffffff'
-            : isReady
-            ? abilityDef.themeColor
-            : '#94a3b8',
-          boxShadow: isActive ? `0 0 12px ${abilityDef.themeColor}` : 'none',
-        }}
+            ? 'bg-[#0B0F13]/90 border-[#F5A623]/60 text-[#F5A623]'
+            : 'bg-[#0B0F13]/80 border-[#28313E] text-[#98A3B3]'
+        }`}
+        style={{ fontSize: labelFontSize }}
       >
-        {isActive ? (
-          <>
-            <span
-              className="w-1.5 h-1.5 rounded-full animate-ping"
-              style={{ backgroundColor: abilityDef.themeColor }}
-            />
-            <span className="font-mono">{activeTimer.toFixed(1)}s ACTIVE</span>
-          </>
-        ) : isReady ? (
-          <>
-            <Sparkles className="w-2.5 h-2.5" />
-            <span>READY</span>
-          </>
-        ) : (
-          <span className="font-mono">{cooldownTimer.toFixed(1)}s</span>
-        )}
+        {isActive
+          ? `${activeTimer.toFixed(1)}s`
+          : isReady
+          ? 'READY'
+          : `${cooldownTimer.toFixed(1)}s`}
       </div>
 
-      {/* The Ability Trigger Button */}
+      {/* Tactile Ability Trigger */}
       <button
         id="btn-active-ability"
         type="button"
         onPointerDown={handlePointerDown}
         disabled={!isReady && !isActive}
-        className={`relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center border-2 transition-all active:scale-95 shadow-xl backdrop-blur-md overflow-hidden ${
+        aria-label={`Activate ${abilityDef.activeName}`}
+        className={`relative rounded-xl flex items-center justify-center border-2 overflow-hidden transition-transform duration-100 ${
           isActive
-            ? 'scale-105 animate-pulse'
+            ? 'bg-[#F5A623]/25 border-[#F5A623]'
             : isReady
-            ? 'hover:scale-105 active:scale-90 cursor-pointer'
-            : 'cursor-not-allowed opacity-75'
-        }`}
-        style={{
-          backgroundColor: isActive
-            ? `${abilityDef.themeColor}40`
-            : isReady
-            ? 'rgba(15, 23, 42, 0.88)'
-            : 'rgba(15, 23, 42, 0.75)',
-          borderColor: isActive
-            ? '#ffffff'
-            : isReady
-            ? abilityDef.themeColor
-            : 'rgba(71, 85, 105, 0.7)',
-          boxShadow: isActive
-            ? `0 0 25px ${abilityDef.themeColor}, inset 0 0 12px ${abilityDef.themeColor}`
-            : isReady
-            ? `0 0 16px ${abilityDef.themeColor}66`
-            : 'none',
-        }}
+            ? 'bg-[#141921]/92 border-[#F5A623]/80 active:scale-95 cursor-pointer'
+            : 'bg-[#0E1218]/85 border-[#28313E] cursor-not-allowed opacity-75'
+        } backdrop-blur-sm shadow-lg`}
+        style={{ width: btnSize, height: btnSize }}
       >
-        {/* Cooldown Dark Overlay Radial Mask */}
         {!isReady && (
           <div
-            className="absolute inset-0 bg-slate-950/80 transition-all pointer-events-none"
+            className="absolute inset-0 bg-[#0B0F13]/82 pointer-events-none"
             style={{
               clipPath: `polygon(50% 50%, 50% 0%, ${
                 cdRatio > 0.125 ? '100% 0%,' : ''
@@ -140,31 +108,35 @@ export const AbilityButton: React.FC<AbilityButtonProps> = ({
           />
         )}
 
-        {/* Ability Icon Display */}
-        <span className="text-xl sm:text-2xl select-none z-10 filter drop-shadow">
-          {abilityDef.icon}
-        </span>
-
-        {/* Cooldown Text Overlay if on cooldown */}
-        {!isReady && (
-          <span className="absolute z-20 font-cyber font-black text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-            {Math.ceil(cooldownTimer)}s
-          </span>
-        )}
-
-        {/* Active glowing ring shimmer */}
-        {isActive && (
-          <div
-            className="absolute inset-0 rounded-2xl border border-white/60 pointer-events-none animate-ping"
-            style={{ borderColor: abilityDef.themeColor }}
+        <div className="relative z-10 pointer-events-none">
+          <SnakeAvatar
+            avatarId={avatarId}
+            size={avatarSize}
+            showBorder={false}
+            showBadge={false}
+            showGlow={false}
+            rounded="xl"
           />
+        </div>
+
+        {!isReady && (
+          <span
+            className="absolute inset-0 z-20 flex items-center justify-center font-num font-bold text-[#F1F3F5] bg-[#0B0F13]/45"
+            style={{ fontSize: Math.max(12, Math.round(14 * s)) }}
+          >
+            {Math.ceil(cooldownTimer)}
+          </span>
         )}
       </button>
 
-      {/* Ability Name Tag */}
+      {/* Crisp Ability Name Label */}
       <span
-        className="text-[8px] sm:text-[9px] font-cyber tracking-wider font-bold mt-0.5 uppercase drop-shadow text-center max-w-[80px] truncate"
-        style={{ color: isReady || isActive ? abilityDef.themeColor : '#94a3b8' }}
+        className="font-display font-bold uppercase tracking-wider text-center truncate leading-tight"
+        style={{
+          maxWidth: labelMaxW,
+          fontSize: labelFontSize,
+          color: isReady || isActive ? '#F1F3F5' : '#98A3B3',
+        }}
       >
         {abilityDef.activeName}
       </span>

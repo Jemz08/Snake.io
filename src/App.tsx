@@ -305,7 +305,7 @@ export default function App() {
   return (
     <div
       id="app-root"
-      className="fixed inset-0 w-full h-full h-[100dvh] w-[100dvw] overflow-hidden bg-slate-950 font-cyber text-white select-none"
+      className="fixed inset-0 w-full h-full h-[100dvh] w-[100dvw] overflow-hidden bg-[#0B0F13] font-body text-[#F1F3F5] select-none"
     >
       {/* Main Screens */}
       {screen === 'lobby' && (

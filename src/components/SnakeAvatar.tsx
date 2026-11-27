@@ -754,25 +754,25 @@ export const SnakeAvatar: React.FC<SnakeAvatarProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`relative inline-flex items-center justify-center shrink-0 overflow-hidden select-none transition-all duration-200 ${roundedClass} ${
-        onClick ? 'cursor-pointer hover:scale-105 active:scale-95' : ''
+      className={`relative inline-flex items-center justify-center shrink-0 overflow-hidden select-none transition-transform duration-150 ${roundedClass} ${
+        onClick ? 'cursor-pointer active:scale-95' : ''
       } ${className}`}
       style={{
         width: `${pixelSize}px`,
         height: `${pixelSize}px`,
-        backgroundColor: '#090d16',
-        border: showBorder ? `2px solid ${avatar.borderColor}` : undefined,
+        backgroundColor: '#0B0F13',
+        border: showBorder ? `1px solid ${avatar.borderColor}88` : undefined,
         boxShadow: showGlow
-          ? `0 0 14px ${avatar.glowColor}60, inset 0 0 10px ${avatar.themeColor}30`
+          ? `0 0 10px ${avatar.glowColor}35`
           : undefined,
       }}
       title={title || `${avatar.name} (${avatar.archetypeLabel})`}
     >
-      {/* Ambient background radiant gradient */}
+      {/* Subtle tint behind avatar sprite */}
       <div
-        className="absolute inset-0 opacity-40"
+        className="absolute inset-0 opacity-16"
         style={{
-          background: `radial-gradient(circle at center, ${avatar.themeColor} 0%, transparent 75%)`,
+          background: `radial-gradient(circle at center, ${avatar.themeColor} 0%, transparent 72%)`,
         }}
       />
 

@@ -1,8 +1,9 @@
 import React from 'react';
 import { PlayerProfile } from '../types';
 import { BATTLE_PASS_TIERS, getBattlePassLevel } from '../utils/progression';
-import { X, Trophy, Check, Lock, Gift, Sparkles, ShieldCheck } from 'lucide-react';
-import { playRetroButtonClick, playCashSound } from '../utils/audio';
+import { Trophy, Check, Lock, Gift, Coins, Sparkles, Shield } from 'lucide-react';
+import { playCashSound } from '../utils/audio';
+import { ModalShell } from './ui/OrdnancePrimitives';
 
 interface BattlePassModalProps {
   profile: PlayerProfile;
@@ -21,8 +22,7 @@ export const BattlePassModal: React.FC<BattlePassModalProps> = ({
 
   const handleClaim = (tierNum: number) => {
     const tierDef = BATTLE_PASS_TIERS.find((t) => t.tier === tierNum);
-    if (!tierDef) return;
-    if (tierNum > status.currentTier || claimedTiers.includes(tierNum)) return;
+    if (!tierDef || tierNum > status.currentTier || claimedTiers.includes(tierNum)) return;
 
     playCashSound();
     const newClaimed = [...claimedTiers, tierNum];
@@ -93,169 +93,156 @@ export const BattlePassModal: React.FC<BattlePassModalProps> = ({
   ).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl bg-slate-900/95 border-2 border-amber-500/40 rounded-xl shadow-[0_0_40px_rgba(245,158,11,0.25)] flex flex-col max-h-[90vh] overflow-hidden text-white font-chakra">
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-amber-500/20 bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950/40 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400">
-              <Trophy className="w-6 h-6 animate-pulse" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-black tracking-wider text-amber-300 uppercase">
-                  Season 1: Cyber Protocol Pass
-                </h2>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase">
-                  FREE PASS
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">
-                Earn Season XP from matches, kills, and wave completions to unlock rewards
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {unclaimedCount > 0 && (
-              <button
-                onClick={handleClaimAll}
-                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.4)] active:scale-95 transition-all"
-              >
-                <Gift className="w-4 h-4" /> Claim All ({unclaimedCount})
-              </button>
-            )}
-            <button
-              onClick={() => {
-                playRetroButtonClick();
-                onClose();
-              }}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+    <ModalShell
+      title="Season 1 Pass"
+      subtitle="Earn XP from eliminations, survival score, and Horde waves"
+      badge="FREE TRACK"
+      icon={<Trophy className="w-5 h-5" />}
+      maxWidthClass="max-w-4xl"
+      onClose={onClose}
+      headerRight={
+        unclaimedCount > 0 ? (
+          <button
+            type="button"
+            onClick={handleClaimAll}
+            className="ob-btn ob-btn-primary !min-h-[36px] !px-3 text-xs"
+          >
+            <Gift className="w-3.5 h-3.5 shrink-0" />
+            <span>Claim All ({unclaimedCount})</span>
+          </button>
+        ) : undefined
+      }
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#98A3B3]">
+          <span>All 15 tiers are earned directly through arena matches.</span>
+          <span className="font-num font-bold text-[#F5A623]">Season 1 Active</span>
         </div>
+      }
+    >
+      {/* Level Progression Banner — 100% responsive width (no fixed w-64 leak!) */}
+      <div className="px-4 sm:px-5 py-3.5 bg-[#0F1319] border-b border-[#28313E] flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+          <div className="w-13 h-13 rounded-xl bg-[#1B222C] border border-[#F5A623]/60 flex flex-col items-center justify-center shrink-0">
+            <span className="font-num text-[9px] font-bold text-[#F5A623] uppercase leading-none">
+              TIER
+            </span>
+            <span className="font-num text-xl font-bold text-[#F1F3F5] leading-tight">
+              {status.currentTier}
+            </span>
+          </div>
 
-        {/* Level Progression Banner */}
-        <div className="px-6 py-4 bg-slate-950/70 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-600/30 border-2 border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.3)]">
-              <div className="text-center">
-                <span className="text-[10px] block font-bold text-amber-300 tracking-wider">TIER</span>
-                <span className="text-xl font-black text-white leading-none">{status.currentTier}</span>
-              </div>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-slate-200">
-                  {status.isMaxTier ? 'MAX TIER REACHED!' : `Next Tier: ${status.currentTier + 1}`}
-                </span>
-                <span className="text-xs text-amber-400 font-mono">
-                  {xp.toLocaleString()} Total Season XP
-                </span>
-              </div>
-              <div className="w-64 md:w-80 h-2.5 bg-slate-800 rounded-full mt-1.5 overflow-hidden border border-slate-700">
-                <div
-                  className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-300"
-                  style={{ width: `${status.percentToNextTier}%` }}
-                />
-              </div>
-              <span className="text-[11px] text-slate-400 mt-1 block">
-                {status.isMaxTier
-                  ? 'All 15 Cyber Protocol tiers unlocked!'
-                  : `${status.xpIntoCurrentTier} / 1,000 XP to next tier`}
+          <div className="min-w-0 flex-1 max-w-md">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-display text-sm font-bold uppercase text-[#F1F3F5]">
+                {status.isMaxTier ? 'Max Tier Reached' : `Next: Tier ${status.currentTier + 1}`}
+              </span>
+              <span className="font-num text-xs font-bold text-[#F5A623]">
+                {xp.toLocaleString()} XP
               </span>
             </div>
-          </div>
-
-          <div className="text-right text-xs text-slate-400 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-            <span className="text-amber-400 font-bold block mb-0.5">HOW TO EARN XP:</span>
-            <span>Eliminations (+120 XP) • Score conversion • Horde waves (+250 XP)</span>
-          </div>
-        </div>
-
-        {/* Tiers Roadmap Horizontal List */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {BATTLE_PASS_TIERS.map((tier) => {
-              const isUnlocked = tier.tier <= status.currentTier;
-              const isClaimed = claimedTiers.includes(tier.tier);
-              const canClaim = isUnlocked && !isClaimed;
-
-              return (
-                <div
-                  key={tier.tier}
-                  className={`relative p-3.5 rounded-xl border flex flex-col justify-between transition-all ${
-                    isClaimed
-                      ? 'border-emerald-500/40 bg-emerald-950/20'
-                      : canClaim
-                      ? 'border-amber-400 bg-amber-950/25 shadow-[0_0_20px_rgba(245,158,11,0.2)] animate-pulse'
-                      : isUnlocked
-                      ? 'border-slate-700 bg-slate-800/40'
-                      : 'border-slate-800/60 bg-slate-900/30 opacity-70'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-2xl filter drop-shadow">{tier.rewardIcon}</span>
-                      <div>
-                        <span className="text-[10px] font-bold tracking-wider text-amber-400 block uppercase">
-                          Tier {tier.tier} • {tier.requiredXp.toLocaleString()} XP
-                        </span>
-                        <h4 className="font-bold text-xs text-white leading-tight">
-                          {tier.rewardName}
-                        </h4>
-                      </div>
-                    </div>
-
-                    {isClaimed ? (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
-                        <Check className="w-3 h-3" /> CLAIMED
-                      </span>
-                    ) : !isUnlocked ? (
-                      <span className="p-1 rounded text-slate-500">
-                        <Lock className="w-3.5 h-3.5" />
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div className="mt-2 pt-2 border-t border-slate-800/60 flex items-center justify-between">
-                    <span className="text-[11px] text-slate-400 uppercase font-semibold">
-                      {tier.rewardType === 'coins'
-                        ? 'Currency'
-                        : tier.rewardType === 'trail'
-                        ? 'Tail Particle'
-                        : 'Exclusive Skin'}
-                    </span>
-
-                    {canClaim ? (
-                      <button
-                        onClick={() => handleClaim(tier.tier)}
-                        className="px-3 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-sm active:scale-95 transition-all"
-                      >
-                        Claim Reward
-                      </button>
-                    ) : isClaimed ? (
-                      <span className="text-xs text-emerald-400 font-bold">In Locker</span>
-                    ) : (
-                      <span className="text-[11px] text-slate-500 font-mono">
-                        {(tier.requiredXp - xp).toLocaleString()} XP Needed
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+            <div className="w-full h-2 bg-[#090C10] rounded-full mt-1.5 overflow-hidden border border-[#28313E]">
+              <div
+                className="h-full bg-[#F5A623] transition-all duration-300"
+                style={{ width: `${status.percentToNextTier}%` }}
+              />
+            </div>
+            <span className="font-num text-[11px] text-[#98A3B3] mt-1 block">
+              {status.isMaxTier
+                ? 'All 15 tiers unlocked'
+                : `${status.xpIntoCurrentTier.toLocaleString()} / 1,000 XP to next tier`}
+            </span>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="px-6 py-3 border-t border-amber-500/20 bg-slate-950/80 flex items-center justify-between text-xs text-slate-400">
-          <span>All tiers are 100% free and earnable through arena combat gameplay.</span>
-          <span className="text-amber-400 font-bold">Season 1: Active</span>
+        <div className="ob-panel-inset px-3 py-2 text-xs text-[#98A3B3] shrink-0">
+          <span className="font-num text-[10px] font-bold uppercase text-[#F5A623] block">
+            XP SOURCES
+          </span>
+          <span>Eliminations (+120) · Match score · Horde waves (+250)</span>
         </div>
       </div>
-    </div>
+
+      {/* Tiers Grid */}
+      <div className="p-4 sm:p-5 ob-scroll scrollbar-thin flex-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {BATTLE_PASS_TIERS.map((tier) => {
+            const isUnlocked = tier.tier <= status.currentTier;
+            const isClaimed = claimedTiers.includes(tier.tier);
+            const canClaim = isUnlocked && !isClaimed;
+
+            return (
+              <div
+                key={tier.tier}
+                className={`p-3.5 rounded-xl border flex flex-col justify-between gap-3 transition-colors ${
+                  isClaimed
+                    ? 'border-[#22C55E]/40 bg-[#111B16]'
+                    : canClaim
+                    ? 'border-[#F5A623] bg-[#1D1810]'
+                    : isUnlocked
+                    ? 'border-[#333F50] bg-[#141921]'
+                    : 'border-[#222A36] bg-[#0E1218] opacity-75'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-[#0B0F13] border border-[#28313E] flex items-center justify-center shrink-0 text-[#F5A623]">
+                      {tier.rewardType === 'coins' ? (
+                        <Coins className="w-4 h-4" />
+                      ) : tier.rewardType === 'trail' ? (
+                        <Sparkles className="w-4 h-4" />
+                      ) : (
+                        <Shield className="w-4 h-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="font-num text-[10px] font-bold text-[#F5A623] uppercase block">
+                        Tier {tier.tier} · {tier.requiredXp.toLocaleString()} XP
+                      </span>
+                      <h4 className="font-display text-sm font-bold uppercase text-[#F1F3F5] leading-snug truncate">
+                        {tier.rewardName.replace(/★/g, '').trim()}
+                      </h4>
+                    </div>
+                  </div>
+
+                  {isClaimed ? (
+                    <span className="px-1.5 py-0.5 rounded bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#22C55E] font-num text-[10px] font-bold flex items-center gap-1 shrink-0">
+                      <Check className="w-3 h-3" /> DONE
+                    </span>
+                  ) : !isUnlocked ? (
+                    <Lock className="w-3.5 h-3.5 text-[#667385] shrink-0 mt-0.5" />
+                  ) : null}
+                </div>
+
+                <div className="pt-2.5 border-t border-[#222A36] flex items-center justify-between gap-2">
+                  <span className="font-num text-[10px] uppercase font-bold text-[#98A3B3]">
+                    {tier.rewardType === 'coins'
+                      ? 'Currency'
+                      : tier.rewardType === 'trail'
+                      ? 'Tail Trail'
+                      : 'Chassis Skin'}
+                  </span>
+
+                  {canClaim ? (
+                    <button
+                      type="button"
+                      onClick={() => handleClaim(tier.tier)}
+                      className="ob-btn ob-btn-primary !min-h-[32px] !px-3 text-xs"
+                    >
+                      Claim
+                    </button>
+                  ) : isClaimed ? (
+                    <span className="font-num text-[11px] font-bold text-[#22C55E]">In Locker</span>
+                  ) : (
+                    <span className="font-num text-[11px] text-[#667385]">
+                      {(tier.requiredXp - xp).toLocaleString()} XP left
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </ModalShell>
   );
 };

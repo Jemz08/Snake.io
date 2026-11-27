@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { PlayerProfile, BattlePassTier } from '../types';
 import { BATTLE_PASS_TIERS, getBattlePassLevel, XP_PER_TIER } from '../utils/progression';
 import {
@@ -6,12 +6,11 @@ import {
   ChevronRight,
   ChevronLeft,
   Gift,
-  Sparkles,
-  Star,
   Check,
   Lock,
-  Zap,
-  Flame,
+  Coins,
+  Sparkles,
+  Shield,
 } from 'lucide-react';
 import { playRetroButtonClick, playCashSound, playRetroVictoryFanfare } from '../utils/audio';
 
@@ -20,6 +19,16 @@ interface BattlePassTrackerProps {
   onOpenPass: () => void;
   onUpdateProfile?: (updated: Partial<PlayerProfile>) => void;
 }
+
+const RewardTypeGlyph: React.FC<{ type: BattlePassTier['rewardType']; active?: boolean }> = ({
+  type,
+  active,
+}) => {
+  const color = active ? 'text-[#F5A623]' : 'text-[#98A3B3]';
+  if (type === 'coins') return <Coins className={`w-4 h-4 ${color}`} />;
+  if (type === 'trail') return <Sparkles className={`w-4 h-4 ${color}`} />;
+  return <Shield className={`w-4 h-4 ${color}`} />;
+};
 
 export const BattlePassTracker: React.FC<BattlePassTrackerProps> = ({
   profile,
@@ -34,12 +43,8 @@ export const BattlePassTracker: React.FC<BattlePassTrackerProps> = ({
   const status = getBattlePassLevel(xp);
   const trackRef = useRef<HTMLDivElement>(null);
 
-  const [hoveredTier, setHoveredTier] = useState<number | null>(null);
-
-  const currentTierDef = BATTLE_PASS_TIERS.find((t) => t.tier === status.currentTier);
   const nextTierDef = BATTLE_PASS_TIERS.find((t) => t.tier === status.currentTier + 1);
 
-  // Unclaimed tiers that the user has already unlocked
   const unclaimedTiers = useMemo(
     () =>
       BATTLE_PASS_TIERS.filter(
@@ -49,7 +54,6 @@ export const BattlePassTracker: React.FC<BattlePassTrackerProps> = ({
   );
   const unclaimedCount = unclaimedTiers.length;
 
-  // Claim single tier directly from tracker
   const handleClaimTier = (e: React.MouseEvent, tierNum: number) => {
     e.stopPropagation();
     if (!onUpdateProfile) {
@@ -57,8 +61,7 @@ export const BattlePassTracker: React.FC<BattlePassTrackerProps> = ({
       return;
     }
     const tierDef = BATTLE_PASS_TIERS.find((t) => t.tier === tierNum);
-    if (!tierDef) return;
-    if (tierNum > status.currentTier || claimedTiers.includes(tierNum)) return;
+    if (!tierDef || tierNum > status.currentTier || claimedTiers.includes(tierNum)) return;
 
     if (tierNum === 15 || tierDef.rewardType === 'skin') {
       playRetroVictoryFanfare();
@@ -90,7 +93,6 @@ export const BattlePassTracker: React.FC<BattlePassTrackerProps> = ({
     onUpdateProfile(updates);
   };
 
-  // Claim all eligible unclaimed tiers at once
   const handleClaimAll = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!onUpdateProfile) {
@@ -129,284 +131,166 @@ export const BattlePassTracker: React.FC<BattlePassTrackerProps> = ({
     });
   };
 
-  // Scroll horizontal milestone track left/right
   const scrollTrack = (direction: 'left' | 'right', e: React.MouseEvent) => {
     e.stopPropagation();
     playRetroButtonClick();
     if (trackRef.current) {
-      const offset = direction === 'left' ? -180 : 180;
-      trackRef.current.scrollBy({ left: offset, behavior: 'smooth' });
+      trackRef.current.scrollBy({ left: direction === 'left' ? -190 : 190, behavior: 'smooth' });
     }
   };
 
   return (
-    <div
+    <section
       id="battle-pass-tracker"
       onClick={onOpenPass}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
           onOpenPass();
         }
       }}
-      className="group relative w-full rounded-xl bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950/30 border border-amber-500/40 hover:border-amber-400 p-2.5 sm:p-3 shadow-lg hover:shadow-[0_0_20px_rgba(245,158,11,0.25)] transition-all cursor-pointer backdrop-blur-md select-none shrink-0"
-      title="Click to view full Cyber Protocol Battle Pass rewards"
+      className="group w-full ob-panel p-3 transition-colors hover:border-[#3B4758] cursor-pointer select-none shrink-0"
+      title="Open Season Pass"
     >
-      {/* Top Header Row */}
-      <div className="flex items-center justify-between mb-2 font-cyber">
-        {/* Title & Tier Badge */}
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-gradient-to-br from-amber-500/30 to-yellow-500/10 border border-amber-400/60 flex items-center justify-center shrink-0 shadow-inner">
-            <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 drop-shadow" />
+      {/* Header Row — wraps gracefully on compact phones */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-[#1B222C] border border-[#333F50] flex items-center justify-center shrink-0 text-[#F5A623]">
+            <Trophy className="w-4 h-4" />
           </div>
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-1.5 truncate">
-              <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-amber-300">
-                CYBER PASS
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="font-display text-sm font-extrabold uppercase tracking-wide text-[#F1F3F5] leading-none">
+                SEASON PASS
               </span>
-              <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 font-mono font-bold border border-amber-500/30 uppercase hidden xs:inline">
-                S1: PROTOCOL
+              <span className="px-1.5 py-0.5 rounded bg-[#1B222C] border border-[#28313E] font-num text-[10px] font-bold text-[#98A3B3] leading-none">
+                TIER {status.currentTier}/15
               </span>
             </div>
-            <div className="text-[9px] sm:text-[10px] font-mono text-slate-400 flex items-center gap-1">
-              {status.isMaxTier ? (
-                <span className="text-yellow-300 font-bold flex items-center gap-1">
-                  <Star className="w-2.5 h-2.5 fill-yellow-400 inline" /> MAX TIER 15 REACHED
-                </span>
-              ) : (
-                <span>
-                  Current: <strong className="text-amber-300">Tier {status.currentTier}</strong>
-                  <span className="text-slate-500 mx-1">→</span>
-                  Target: <strong className="text-yellow-400">Tier {status.currentTier + 1}</strong>
-                </span>
-              )}
-            </div>
+            <p className="font-num text-[11px] text-[#98A3B3] truncate mt-0.5">
+              {status.isMaxTier
+                ? 'All 15 tiers unlocked'
+                : `${status.xpIntoCurrentTier.toLocaleString()} / ${XP_PER_TIER.toLocaleString()} XP`}
+            </p>
           </div>
         </div>
 
-        {/* Right Action: Quick Claim or XP Count */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
           {unclaimedCount > 0 ? (
             <button
               type="button"
               onClick={handleClaimAll}
-              className="px-2 sm:px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 text-[10px] sm:text-[11px] font-black flex items-center gap-1.5 shadow-[0_0_12px_rgba(245,158,11,0.6)] animate-pulse transition-all active:scale-95 cursor-pointer"
-              title="Claim all unlocked tier rewards instantly"
+              className="ob-btn ob-btn-primary !min-h-[34px] !px-3 text-xs"
             >
-              <Gift className="w-3.5 h-3.5 text-slate-950" />
+              <Gift className="w-3.5 h-3.5" />
               <span>CLAIM ({unclaimedCount})</span>
             </button>
           ) : (
-            <div className="text-right">
-              <div className="text-[10px] sm:text-xs font-mono font-black text-amber-300">
-                {status.isMaxTier ? '15,000 / 15,000 XP' : `${status.xpIntoCurrentTier} / ${XP_PER_TIER} XP`}
-              </div>
-              <div className="text-[8px] sm:text-[9px] font-mono text-slate-400">
-                Total: {(profile.battlePassXp || 0).toLocaleString()} XP
-              </div>
-            </div>
+            <span className="font-num text-[11px] text-[#98A3B3] hidden xs:inline">
+              {nextTierDef ? `Next: ${nextTierDef.rewardName.replace(/★/g, '').trim()}` : 'MAX'}
+            </span>
           )}
-
-          <div className="p-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 group-hover:bg-amber-500/20 group-hover:translate-x-0.5 transition-all">
-            <ChevronRight className="w-3.5 h-3.5" />
-          </div>
+          <span className="w-7 h-7 rounded-md bg-[#1B222C] border border-[#28313E] flex items-center justify-center text-[#98A3B3] group-hover:text-[#F5A623] transition-colors">
+            <ChevronRight className="w-4 h-4" />
+          </span>
         </div>
       </div>
 
-      {/* Main XP Progress Bar */}
-      <div className="space-y-1 mb-2.5">
-        <div className="relative w-full h-3 sm:h-3.5 rounded-full bg-slate-950/90 border border-amber-500/40 p-0.5 shadow-inner overflow-hidden">
-          {/* Progress Fill */}
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-300 transition-all duration-500 relative shadow-[0_0_14px_rgba(245,158,11,0.6)]"
-            style={{ width: `${Math.max(4, status.percentToNextTier)}%` }}
-          >
-            {/* Animated Light Shimmer */}
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-pulse" />
-          </div>
-
-          {/* Milestone pip notches at 25%, 50%, 75% */}
-          <div className="absolute top-0 bottom-0 left-1/4 w-px bg-slate-700/60 pointer-events-none" />
-          <div className="absolute top-0 bottom-0 left-2/4 w-px bg-slate-700/60 pointer-events-none" />
-          <div className="absolute top-0 bottom-0 left-3/4 w-px bg-slate-700/60 pointer-events-none" />
-        </div>
-
-        {/* Progress Subtext & Target Preview */}
-        <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono px-0.5">
-          <span className="text-amber-400/90 font-bold flex items-center gap-1">
-            <Zap className="w-2.5 h-2.5 text-yellow-400 inline" />
-            {status.percentToNextTier}% To Tier {status.isMaxTier ? 15 : status.currentTier + 1}
-          </span>
-
-          {!status.isMaxTier && nextTierDef && (
-            <span className="text-slate-300 truncate max-w-[200px] sm:max-w-[300px]">
-              <span className="text-slate-400">{status.xpNeededForNextTier} XP to unlock:</span>{' '}
-              <strong className="text-amber-300 font-cyber">{nextTierDef.rewardName}</strong>
-            </span>
-          )}
-
-          {status.isMaxTier && (
-            <span className="text-yellow-300 font-cyber font-bold flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-yellow-400" />
-              MAX PROTOCOL COMPLETED!
-            </span>
-          )}
-        </div>
+      {/* Crisp Segmented XP Bar */}
+      <div className="relative w-full h-2 rounded-full bg-[#090C10] border border-[#222A36] overflow-hidden mb-2.5">
+        <div
+          className="h-full bg-[#F5A623] transition-all duration-300"
+          style={{ width: `${Math.max(4, status.percentToNextTier)}%` }}
+        />
+        <div className="absolute inset-y-0 left-1/4 w-px bg-[#0B0F13]/70 pointer-events-none" />
+        <div className="absolute inset-y-0 left-2/4 w-px bg-[#0B0F13]/70 pointer-events-none" />
+        <div className="absolute inset-y-0 left-3/4 w-px bg-[#0B0F13]/70 pointer-events-none" />
       </div>
 
-      {/* Tier Icons Milestone Track */}
-      <div className="relative pt-1 border-t border-slate-800/80">
-        <div className="flex items-center justify-between mb-1.5 px-0.5">
-          <span className="text-[9px] sm:text-[10px] font-cyber font-bold text-slate-400 flex items-center gap-1 uppercase tracking-wider">
-            <Flame className="w-3 h-3 text-amber-500" />
-            <span>TIER REWARDS ROADMAP</span>
-          </span>
+      {/* Horizontal Milestone Track */}
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={(e) => scrollTrack('left', e)}
+          aria-label="Scroll tiers left"
+          className="w-7 h-12 rounded-lg bg-[#1B222C] border border-[#28313E] text-[#98A3B3] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+        </button>
 
-          {/* Scroll Buttons */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={(e) => scrollTrack('left', e)}
-              className="p-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-amber-300 border border-slate-700 transition-colors cursor-pointer"
-              title="Scroll left"
-            >
-              <ChevronLeft className="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => scrollTrack('right', e)}
-              className="p-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-amber-300 border border-slate-700 transition-colors cursor-pointer"
-              title="Scroll right"
-            >
-              <ChevronRight className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-
-        {/* Horizontal Tier Icons Track */}
         <div
           ref={trackRef}
-          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-amber-500/30 scrollbar-track-slate-900/50"
-          style={{ scrollbarWidth: 'thin' }}
+          className="flex items-center gap-1.5 ob-scroll-x flex-1 min-w-0 py-0.5"
         >
           {BATTLE_PASS_TIERS.map((tier) => {
             const isUnlocked = tier.tier <= status.currentTier;
             const isClaimed = claimedTiers.includes(tier.tier);
             const isReadyToClaim = isUnlocked && !isClaimed;
             const isCurrentTarget = tier.tier === status.currentTier + 1;
-            const isHovered = hoveredTier === tier.tier;
-
-            // Tier node styling
-            let nodeBorderClass = 'border-slate-800 bg-slate-950/70 text-slate-500';
-            let badgeClass = 'bg-slate-900 text-slate-400 border-slate-800';
-
-            if (isClaimed) {
-              nodeBorderClass = 'border-emerald-500/50 bg-emerald-950/20 text-emerald-300';
-              badgeClass = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40';
-            } else if (isReadyToClaim) {
-              nodeBorderClass =
-                'border-amber-400 bg-amber-950/40 text-amber-200 ring-2 ring-amber-400/50 animate-pulse shadow-[0_0_12px_rgba(245,158,11,0.5)]';
-              badgeClass = 'bg-amber-500 text-slate-950 font-black';
-            } else if (isCurrentTarget) {
-              nodeBorderClass = 'border-cyan-400/80 bg-cyan-950/30 text-cyan-200 ring-1 ring-cyan-400/40';
-              badgeClass = 'bg-cyan-500/30 text-cyan-300 border-cyan-400/50';
-            }
 
             return (
               <div
                 key={tier.tier}
-                onMouseEnter={() => setHoveredTier(tier.tier)}
-                onMouseLeave={() => setHoveredTier(null)}
                 onClick={(e) => {
-                  if (isReadyToClaim) {
-                    handleClaimTier(e, tier.tier);
-                  }
+                  if (isReadyToClaim) handleClaimTier(e, tier.tier);
                 }}
-                className={`group/tier relative flex flex-col items-center justify-between p-1.5 sm:p-2 rounded-xl border transition-all duration-200 shrink-0 w-[62px] sm:w-[70px] select-none ${nodeBorderClass} ${
-                  isReadyToClaim ? 'cursor-pointer hover:scale-105 active:scale-95' : ''
+                className={`shrink-0 w-[68px] rounded-lg border px-1.5 py-1.5 flex flex-col items-center gap-1 transition-colors ${
+                  isReadyToClaim
+                    ? 'bg-[#F5A623]/15 border-[#F5A623] text-[#F1F3F5] cursor-pointer'
+                    : isClaimed
+                    ? 'bg-[#121B17] border-[#22C55E]/40 text-[#98A3B3]'
+                    : isCurrentTarget
+                    ? 'bg-[#1B222C] border-[#F5A623]/45 text-[#F1F3F5]'
+                    : 'bg-[#0E1218] border-[#222A36] text-[#667385]'
                 }`}
-                title={`Tier ${tier.tier}: ${tier.rewardName} (${tier.requiredXp} XP)`}
+                title={`Tier ${tier.tier}: ${tier.rewardName} (${tier.requiredXp.toLocaleString()} XP)`}
               >
-                {/* Top: Tier Tag + Status Indicator */}
-                <div className="flex items-center justify-between w-full mb-1">
-                  <span
-                    className={`text-[8px] sm:text-[9px] font-cyber px-1 py-0.2 rounded border font-bold ${badgeClass}`}
-                  >
-                    T{tier.tier}
-                  </span>
-
+                <div className="w-full flex items-center justify-between">
+                  <span className="font-num text-[10px] font-bold leading-none">T{tier.tier}</span>
                   {isClaimed ? (
-                    <Check className="w-3 h-3 text-emerald-400" />
+                    <Check className="w-3 h-3 text-[#22C55E]" />
                   ) : isReadyToClaim ? (
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                    <span className="w-2 h-2 rounded-full bg-[#F5A623]" />
                   ) : (
-                    <Lock className="w-2.5 h-2.5 text-slate-600" />
+                    <Lock className="w-2.5 h-2.5 text-[#526071]" />
                   )}
                 </div>
 
-                {/* Center: Reward Icon */}
-                <div className="relative my-0.5 flex items-center justify-center text-xl sm:text-2xl drop-shadow-md">
-                  <span>{tier.rewardIcon}</span>
-                  {tier.rewardType === 'skin' && (
-                    <span className="absolute -top-1 -right-1 text-[7px] px-1 py-0.2 rounded bg-purple-500 text-white font-black uppercase">
-                      SKIN
-                    </span>
-                  )}
-                </div>
+                <RewardTypeGlyph type={tier.rewardType} active={isReadyToClaim || isCurrentTarget} />
 
-                {/* Bottom: Action or Reward Label */}
-                <div className="w-full mt-1 text-center truncate">
-                  {isReadyToClaim ? (
-                    <span className="inline-block w-full py-0.5 rounded bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 text-[8px] font-black uppercase tracking-tight shadow">
-                      CLAIM!
-                    </span>
-                  ) : isClaimed ? (
-                    <span className="text-[8px] text-emerald-400 font-mono uppercase font-bold">
-                      CLAIMED
-                    </span>
-                  ) : isCurrentTarget ? (
-                    <span className="text-[8px] text-cyan-300 font-mono font-bold">
-                      {status.percentToNextTier}%
-                    </span>
-                  ) : (
-                    <span className="text-[8px] text-slate-500 font-mono">
-                      {tier.requiredXp >= 1000 ? `${tier.requiredXp / 1000}k XP` : `${tier.requiredXp} XP`}
-                    </span>
-                  )}
-                </div>
-
-                {/* Floating Detail Tooltip on Hover */}
-                {isHovered && (
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-44 p-2 rounded-lg bg-slate-900 border border-amber-400/80 shadow-2xl text-left z-30 pointer-events-none font-sans">
-                    <div className="flex items-center justify-between text-[9px] font-cyber text-amber-400 mb-0.5">
-                      <span>TIER {tier.tier} REWARD</span>
-                      <span className="text-slate-400 font-mono">{tier.requiredXp} XP</span>
-                    </div>
-                    <div className="text-[11px] font-bold text-white leading-tight">
-                      {tier.rewardName}
-                    </div>
-                    <div className="mt-1 text-[8px] text-slate-400 flex items-center justify-between font-mono">
-                      <span>TYPE: {tier.rewardType.toUpperCase()}</span>
-                      <span
-                        className={
-                          isClaimed
-                            ? 'text-emerald-400 font-bold'
-                            : isReadyToClaim
-                            ? 'text-amber-300 font-bold'
-                            : 'text-slate-500'
-                        }
-                      >
-                        {isClaimed ? 'CLAIMED' : isReadyToClaim ? 'READY TO CLAIM!' : 'LOCKED'}
-                      </span>
-                    </div>
-                  </div>
-                )}
+                <span
+                  className={`w-full text-center font-num text-[10px] font-bold leading-none truncate ${
+                    isReadyToClaim
+                      ? 'text-[#F5A623]'
+                      : isClaimed
+                      ? 'text-[#22C55E]'
+                      : 'text-[#98A3B3]'
+                  }`}
+                >
+                  {isReadyToClaim
+                    ? 'CLAIM'
+                    : isClaimed
+                    ? 'DONE'
+                    : tier.rewardType === 'coins'
+                    ? `$${tier.rewardValue}`
+                    : tier.rewardType.toUpperCase()}
+                </span>
               </div>
             );
           })}
         </div>
+
+        <button
+          type="button"
+          onClick={(e) => scrollTrack('right', e)}
+          aria-label="Scroll tiers right"
+          className="w-7 h-12 rounded-lg bg-[#1B222C] border border-[#28313E] text-[#98A3B3] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+        >
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
       </div>
-    </div>
+    </section>
   );
 };

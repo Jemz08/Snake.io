@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { HudLayoutConfig } from '../types';
-import { saveHudLayout, resetHudLayout, DEFAULT_HUD_LAYOUT } from '../utils/hudLayout';
+import { saveHudLayout, resetHudLayout } from '../utils/hudLayout';
 import {
   Sliders,
   RotateCcw,
@@ -12,9 +12,12 @@ import {
   Compass,
   Zap,
   Sparkles,
-  Shield,
   Eye,
+  EyeOff,
+  Pin,
+  Waves,
 } from 'lucide-react';
+import { playRetroButtonClick } from '../utils/audio';
 
 interface HudCustomizerModalProps {
   layout: HudLayoutConfig;
@@ -22,7 +25,24 @@ interface HudCustomizerModalProps {
   onClose: () => void;
 }
 
-type SelectedElementKey = 'joystick' | 'firePad' | 'boostBtn' | 'abilityBtn' | 'weaponGauge' | 'minimap' | 'statsBar';
+type SelectedElementKey =
+  | 'joystick'
+  | 'firePad'
+  | 'boostBtn'
+  | 'abilityBtn'
+  | 'weaponGauge'
+  | 'minimap'
+  | 'statsBar';
+
+const ELEMENT_LABELS: Record<SelectedElementKey, string> = {
+  joystick: 'Movement Joystick',
+  firePad: 'Aim & Fire Pad',
+  boostBtn: 'Boost Trigger',
+  abilityBtn: 'Active Ability',
+  weaponGauge: 'Ammo Gauge',
+  minimap: 'Radar Minimap',
+  statsBar: 'Vital Stats Bar',
+};
 
 export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
   layout: initialLayout,
@@ -30,12 +50,11 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
   onClose,
 }) => {
   const [config, setConfig] = useState<HudLayoutConfig>({ ...initialLayout });
-  const [selectedKey, setSelectedKey] = useState<SelectedElementKey>('boostBtn');
+  const [selectedKey, setSelectedKey] = useState<SelectedElementKey>('firePad');
   const [activeDragKey, setActiveDragKey] = useState<SelectedElementKey | null>(null);
   const dragStartRef = useRef<{ clientX: number; clientY: number; initX: number; initY: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Pinch-to-zoom scaling support
   const touchDistanceRef = useRef<number | null>(null);
   const initialScaleRef = useRef<number>(1.0);
 
@@ -63,8 +82,8 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
     const dx = ((e.clientX - dragStartRef.current.clientX) / rect.width) * 100;
     const dy = ((e.clientY - dragStartRef.current.clientY) / rect.height) * 100;
 
-    const newX = Math.max(5, Math.min(95, dragStartRef.current.initX + dx));
-    const newY = Math.max(5, Math.min(95, dragStartRef.current.initY + dy));
+    const newX = Math.max(6, Math.min(94, dragStartRef.current.initX + dx));
+    const newY = Math.max(8, Math.min(92, dragStartRef.current.initY + dy));
 
     setConfig((prev) => ({
       ...prev,
@@ -76,21 +95,19 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
     }));
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
+  const handlePointerUp = () => {
     if (activeDragKey) {
       setActiveDragKey(null);
       dragStartRef.current = null;
     }
   };
 
-  // Touch handlers for pinching to scale
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 2 && selectedKey) {
-      const dist = Math.hypot(
+      touchDistanceRef.current = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
       );
-      touchDistanceRef.current = dist;
       initialScaleRef.current = config[selectedKey].scale;
     }
   };
@@ -102,7 +119,7 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
         e.touches[0].clientY - e.touches[1].clientY
       );
       const ratio = dist / touchDistanceRef.current;
-      const newScale = Math.max(0.6, Math.min(1.6, initialScaleRef.current * ratio));
+      const newScale = Math.max(0.6, Math.min(1.5, initialScaleRef.current * ratio));
       setConfig((prev) => ({
         ...prev,
         [selectedKey]: {
@@ -118,322 +135,310 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
   };
 
   const handleSave = () => {
+    playRetroButtonClick();
     saveHudLayout(config);
     onSave(config);
     onClose();
   };
 
   const handleReset = () => {
-    const res = resetHudLayout();
-    setConfig(res);
+    playRetroButtonClick();
+    setConfig(resetHudLayout());
   };
 
   const currentItem = config[selectedKey];
 
+  const itemClass = (key: SelectedElementKey) =>
+    `absolute cursor-move border-2 flex flex-col items-center justify-center transition-colors ${
+      selectedKey === key
+        ? 'bg-[#F5A623]/20 border-[#F5A623] text-[#F1F3F5] z-20'
+        : 'bg-[#141921]/90 border-[#333F50] text-[#98A3B3] z-10'
+    }`;
+
   return (
     <div
       id="hud-customizer-modal"
-      className="fixed inset-0 bg-slate-950/95 z-50 flex flex-col select-none backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 bg-[#0B0F13]/96 z-50 flex flex-col select-none text-[#F1F3F5]"
+      style={{
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+      }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Top Header Bar */}
-      <div className="flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 bg-slate-900/90 border-b border-slate-800 text-white z-20">
-        <div className="flex items-center gap-2">
-          <Sliders className="w-5 h-5 text-cyan-400" />
-          <div>
-            <h2 className="font-cyber font-black text-sm sm:text-base text-cyan-300 tracking-wider">
-              HUD & CONTROLS LAYOUT EDITOR
+      {/* Top Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-[#0F1319] border-b border-[#28313E] shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-[#1B222C] border border-[#333F50] flex items-center justify-center text-[#F5A623] shrink-0">
+            <Sliders className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="font-display font-extrabold text-base sm:text-lg uppercase tracking-wide leading-none truncate">
+              HUD &amp; Controls Layout
             </h2>
-            <p className="text-[10px] sm:text-xs text-slate-400">
-              Drag elements anywhere • Click to select & adjust scale with slider or pinch
+            <p className="text-xs text-[#98A3B3] truncate mt-0.5 hidden sm:block">
+              Tap any control to tune scale, opacity, and visibility
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={handleReset}
-            className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-cyber font-bold border border-slate-700 transition-colors"
+            className="ob-btn ob-btn-secondary !min-h-[36px] !px-3 text-xs"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">RESET</span>
+            <span className="hidden xs:inline">Reset</span>
           </button>
           <button
+            type="button"
             onClick={handleSave}
-            className="flex items-center gap-1 px-3 sm:px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-cyber font-black tracking-wider shadow-[0_0_12px_#06b6d4] transition-all"
+            className="ob-btn ob-btn-primary !min-h-[36px] !px-3.5 text-xs"
           >
             <Check className="w-4 h-4" />
-            SAVE & APPLY
+            <span>Save</span>
           </button>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white"
+            aria-label="Close HUD Editor"
+            className="ob-btn-icon !w-9 !h-9 !min-w-[36px] !min-h-[36px]"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Main Interactive Screen Canvas */}
+      {/* Interactive Stage Preview */}
       <div
         ref={containerRef}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        className="relative flex-1 bg-slate-950/80 overflow-hidden border-2 border-dashed border-cyan-500/20 m-2 rounded-2xl"
+        className="relative flex-1 min-h-0 bg-[#090C10] overflow-hidden border border-dashed border-[#333F50] m-2 sm:m-3 rounded-xl"
       >
-        {/* Subtle grid background */}
         <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
+          className="absolute inset-0 opacity-20 pointer-events-none"
           style={{
-            backgroundImage:
-              'radial-gradient(circle at 1px 1px, #38bdf8 1px, transparent 0)',
+            backgroundImage: 'radial-gradient(circle at 1px 1px, #4B5A70 1px, transparent 0)',
             backgroundSize: '24px 24px',
           }}
         />
 
-        {/* 1. STATS BAR */}
+        {/* Stats Bar */}
         <div
           id="hud-edit-stats"
           onPointerDown={(e) => handlePointerDown('statsBar', e)}
-          className={`absolute cursor-move transition-shadow rounded-xl p-1.5 border flex items-center gap-2 ${
-            selectedKey === 'statsBar'
-              ? 'ring-2 ring-cyan-400 bg-cyan-950/70 border-cyan-300 shadow-[0_0_15px_#06b6d4]'
-              : 'bg-slate-900/80 border-slate-700'
-          }`}
+          className={`${itemClass('statsBar')} rounded-lg px-3 py-1.5 flex-row gap-1.5`}
           style={{
             left: `${config.statsBar.x}%`,
             top: `${config.statsBar.y}%`,
-            transform: `translate(-50%, 0) scale(${config.statsBar.scale})`,
-            opacity: config.statsBar.opacity,
+            transform: 'translate(-50%, 0)',
+            opacity: config.statsBar.visible ? config.statsBar.opacity : 0.25,
           }}
         >
-          <div className="font-cyber font-bold text-xs text-cyan-300 px-2 py-0.5 bg-cyan-900/40 rounded border border-cyan-500/40 flex items-center gap-1">
-            <Move className="w-3 h-3 text-cyan-400" />
-            VITAL STATS (SCORE / HP)
-          </div>
+          <Move className="w-3.5 h-3.5 text-[#F5A623]" />
+          <span className="font-display text-xs font-bold uppercase whitespace-nowrap">Stats Bar</span>
         </div>
 
-        {/* 2. MINIMAP */}
+        {/* Minimap */}
         <div
           id="hud-edit-minimap"
           onPointerDown={(e) => handlePointerDown('minimap', e)}
-          className={`absolute cursor-move rounded-xl p-1 border flex flex-col items-center justify-center ${
-            selectedKey === 'minimap'
-              ? 'ring-2 ring-cyan-400 bg-cyan-950/70 border-cyan-300 shadow-[0_0_15px_#06b6d4]'
-              : 'bg-slate-900/80 border-slate-700'
-          }`}
+          className={`${itemClass('minimap')} rounded-xl`}
           style={{
             left: `${config.minimap.x}%`,
             top: `${config.minimap.y}%`,
-            transform: `translate(-50%, -50%) scale(${config.minimap.scale})`,
-            opacity: config.minimap.opacity,
-            width: 100,
-            height: 100,
+            transform: 'translate(-50%, -50%)',
+            opacity: config.minimap.visible ? config.minimap.opacity : 0.25,
+            width: Math.round(92 * config.minimap.scale),
+            height: Math.round(92 * config.minimap.scale),
           }}
         >
-          <Compass className="w-8 h-8 text-cyan-400 mb-1" />
-          <span className="font-cyber font-black text-[9px] text-slate-300">RADAR MINIMAP</span>
+          <Compass className="w-6 h-6 text-[#F5A623] mb-0.5" />
+          <span className="font-num text-[10px] font-bold">RADAR</span>
         </div>
 
-        {/* 3. WEAPON GAUGE */}
+        {/* Weapon Gauge */}
         <div
           id="hud-edit-weapon"
           onPointerDown={(e) => handlePointerDown('weaponGauge', e)}
-          className={`absolute cursor-move rounded-xl p-2 border flex flex-col items-center ${
-            selectedKey === 'weaponGauge'
-              ? 'ring-2 ring-cyan-400 bg-cyan-950/70 border-cyan-300 shadow-[0_0_15px_#06b6d4]'
-              : 'bg-slate-900/80 border-slate-700'
-          }`}
+          className={`${itemClass('weaponGauge')} rounded-xl px-2.5 py-2`}
           style={{
             left: `${config.weaponGauge.x}%`,
             top: `${config.weaponGauge.y}%`,
-            transform: `translate(-50%, -50%) scale(${config.weaponGauge.scale})`,
-            opacity: config.weaponGauge.opacity,
+            transform: 'translate(-50%, -50%)',
+            opacity: config.weaponGauge.visible ? config.weaponGauge.opacity : 0.25,
           }}
         >
-          <Zap className="w-5 h-5 text-emerald-400 mb-1" />
-          <span className="font-cyber font-black text-[9px] text-white">AMMO GAUGE</span>
+          <Zap className="w-4 h-4 text-[#F5A623] mb-0.5" />
+          <span className="font-num text-[10px] font-bold whitespace-nowrap">AMMO</span>
         </div>
 
-        {/* 4. VIRTUAL JOYSTICK */}
+        {/* Joystick */}
         <div
           id="hud-edit-joystick"
           onPointerDown={(e) => handlePointerDown('joystick', e)}
-          className={`absolute cursor-move rounded-full border-2 flex items-center justify-center ${
-            selectedKey === 'joystick'
-              ? 'ring-2 ring-cyan-400 bg-cyan-950/70 border-cyan-300 shadow-[0_0_20px_#06b6d4]'
-              : 'bg-slate-900/80 border-slate-700'
-          }`}
+          className={`${itemClass('joystick')} rounded-full`}
           style={{
             left: `${config.joystick.x}%`,
             top: `${config.joystick.y}%`,
-            transform: `translate(-50%, -50%) scale(${config.joystick.scale})`,
-            opacity: config.joystick.opacity,
-            width: 90,
-            height: 90,
+            transform: 'translate(-50%, -50%)',
+            opacity: config.joystick.visible ? config.joystick.opacity : 0.25,
+            width: Math.round(96 * config.joystick.scale),
+            height: Math.round(96 * config.joystick.scale),
           }}
         >
-          <div className="w-8 h-8 rounded-full bg-cyan-500/30 border border-cyan-400 flex items-center justify-center text-[9px] font-cyber font-bold text-cyan-300">
-            JOY
-          </div>
+          <span className="font-num text-[11px] font-bold">JOY</span>
           {config.isFloatingJoystick && (
-            <span className="absolute -top-6 text-[8px] font-cyber text-cyan-400 bg-cyan-950/90 px-1.5 py-0.5 rounded border border-cyan-400">
-              FLOATING
+            <span className="absolute -top-6 px-1.5 py-0.5 rounded bg-[#141921] border border-[#F5A623]/60 font-num text-[9px] text-[#F5A623] uppercase whitespace-nowrap">
+              Floating
             </span>
           )}
         </div>
 
-        {/* 5. LASER AIM & FIRE PAD */}
+        {/* Fire Pad */}
         <div
           id="hud-edit-firepad"
           onPointerDown={(e) => handlePointerDown('firePad', e)}
-          className={`absolute cursor-move rounded-full border-2 flex flex-col items-center justify-center ${
-            selectedKey === 'firePad'
-              ? 'ring-2 ring-cyan-400 bg-cyan-950/70 border-cyan-300 shadow-[0_0_20px_#06b6d4]'
-              : 'bg-slate-900/80 border-slate-700'
-          }`}
+          className={`${itemClass('firePad')} rounded-full`}
           style={{
             left: `${config.firePad.x}%`,
             top: `${config.firePad.y}%`,
-            transform: `translate(-50%, -50%) scale(${config.firePad.scale})`,
-            opacity: config.firePad.opacity,
-            width: 90,
-            height: 90,
+            transform: 'translate(-50%, -50%)',
+            opacity: config.firePad.visible ? config.firePad.opacity : 0.25,
+            width: Math.round(92 * config.firePad.scale),
+            height: Math.round(92 * config.firePad.scale),
           }}
         >
-          <Crosshair className="w-6 h-6 text-cyan-400 mb-0.5" />
-          <span className="font-cyber font-black text-[8px] text-cyan-300">LASER AIM</span>
+          <Crosshair className="w-5 h-5 text-[#F5A623] mb-0.5" />
+          <span className="font-num text-[9px] font-bold">AIM</span>
         </div>
 
-        {/* 6. BOOST BUTTON */}
+        {/* Boost */}
         <div
           id="hud-edit-boost"
           onPointerDown={(e) => handlePointerDown('boostBtn', e)}
-          className={`absolute cursor-move rounded-full border-2 flex flex-col items-center justify-center ${
-            selectedKey === 'boostBtn'
-              ? 'ring-2 ring-cyan-400 bg-orange-950/70 border-amber-400 shadow-[0_0_20px_#f97316]'
-              : 'bg-slate-900/80 border-slate-700'
-          }`}
+          className={`${itemClass('boostBtn')} rounded-xl`}
           style={{
             left: `${config.boostBtn.x}%`,
             top: `${config.boostBtn.y}%`,
-            transform: `translate(-50%, -50%) scale(${config.boostBtn.scale})`,
-            opacity: config.boostBtn.opacity,
-            width: 76,
-            height: 76,
+            transform: 'translate(-50%, -50%)',
+            opacity: config.boostBtn.visible ? config.boostBtn.opacity : 0.25,
+            width: Math.round(58 * config.boostBtn.scale),
+            height: Math.round(58 * config.boostBtn.scale),
           }}
         >
-          <Flame className="w-6 h-6 text-amber-400" />
-          <span className="font-cyber font-black text-[8px] text-amber-300">BOOST</span>
+          <Flame className="w-5 h-5 text-[#F5A623]" />
+          <span className="font-num text-[9px] font-bold">BOOST</span>
         </div>
 
-        {/* 7. ARCHETYPE ABILITY BUTTON */}
+        {/* Ability */}
         {config.abilityBtn && (
           <div
             id="hud-edit-ability"
             onPointerDown={(e) => handlePointerDown('abilityBtn', e)}
-            className={`absolute cursor-move rounded-2xl border-2 flex flex-col items-center justify-center ${
-              selectedKey === 'abilityBtn'
-                ? 'ring-2 ring-cyan-400 bg-purple-950/70 border-purple-400 shadow-[0_0_20px_#c084fc]'
-                : 'bg-slate-900/80 border-slate-700'
-            }`}
+            className={`${itemClass('abilityBtn')} rounded-xl`}
             style={{
               left: `${config.abilityBtn.x}%`,
               top: `${config.abilityBtn.y}%`,
-              transform: `translate(-50%, -50%) scale(${config.abilityBtn.scale})`,
-              opacity: config.abilityBtn.opacity,
-              width: 70,
-              height: 70,
+              transform: 'translate(-50%, -50%)',
+              opacity: config.abilityBtn.visible ? config.abilityBtn.opacity : 0.25,
+              width: Math.round(58 * config.abilityBtn.scale),
+              height: Math.round(58 * config.abilityBtn.scale),
             }}
           >
-            <Sparkles className="w-6 h-6 text-purple-400" />
-            <span className="font-cyber font-black text-[8px] text-purple-300">ABILITY</span>
+            <Sparkles className="w-5 h-5 text-[#F5A623]" />
+            <span className="font-num text-[9px] font-bold">SKILL</span>
           </div>
         )}
       </div>
 
-      {/* Bottom Configuration Toolbar for Selected Control */}
-      <div className="bg-slate-900 border-t border-slate-800 p-3 sm:p-4 text-white z-20 flex flex-wrap items-center justify-between gap-4">
-        {/* Left: Selected Element Name & Floating Toggle */}
-        <div className="flex items-center gap-3">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-cyber text-slate-400 uppercase tracking-widest">
-              SELECTED CONTROL
+      {/* Bottom Inspector Controls — Responsive Wrap */}
+      <div className="bg-[#0F1319] border-t border-[#28313E] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div>
+            <span className="font-num text-[10px] text-[#98A3B3] uppercase block leading-none">
+              Selected Control
             </span>
-            <span className="text-sm font-cyber font-black text-cyan-300 uppercase">
-              {selectedKey === 'joystick' && 'Movement Joystick'}
-              {selectedKey === 'firePad' && 'Laser Aim & Auto-Fire Pad'}
-              {selectedKey === 'boostBtn' && 'Sprint Boost Button'}
-              {selectedKey === 'abilityBtn' && 'Active Archetype Ability Button'}
-              {selectedKey === 'weaponGauge' && 'Vertical Weapon Ammo Gauge'}
-              {selectedKey === 'minimap' && 'Radar Minimap'}
-              {selectedKey === 'statsBar' && 'Top Stats Bar'}
+            <span className="font-display text-sm font-extrabold uppercase text-[#F5A623]">
+              {ELEMENT_LABELS[selectedKey]}
             </span>
           </div>
 
-          {/* Floating Joystick toggle when joystick is selected */}
+          <button
+            type="button"
+            onClick={() =>
+              setConfig((prev) => ({
+                ...prev,
+                [selectedKey]: { ...prev[selectedKey], visible: !prev[selectedKey].visible },
+              }))
+            }
+            className="ob-btn ob-btn-secondary !min-h-[34px] !px-2.5 text-xs"
+          >
+            {currentItem.visible ? <Eye className="w-3.5 h-3.5 text-[#22C55E]" /> : <EyeOff className="w-3.5 h-3.5 text-[#98A3B3]" />}
+            <span>{currentItem.visible ? 'Visible' : 'Hidden'}</span>
+          </button>
+
           {selectedKey === 'joystick' && (
             <button
+              type="button"
               onClick={() =>
                 setConfig((prev) => ({ ...prev, isFloatingJoystick: !prev.isFloatingJoystick }))
               }
-              className={`px-2.5 py-1 rounded-lg border font-cyber text-xs font-bold transition-all ${
-                config.isFloatingJoystick
-                  ? 'bg-cyan-600/30 border-cyan-400 text-cyan-200'
-                  : 'bg-slate-800 border-slate-700 text-slate-400'
-              }`}
+              className="ob-btn ob-btn-secondary !min-h-[34px] !px-2.5 text-xs border-[#F5A623]/45 text-[#F5A623]"
             >
-              Mode: {config.isFloatingJoystick ? '🌊 Floating (Under Finger)' : '📌 Fixed Position'}
+              {config.isFloatingJoystick ? <Waves className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+              <span>{config.isFloatingJoystick ? 'Floating' : 'Fixed'}</span>
             </button>
           )}
         </div>
 
-        {/* Center: Scale Slider */}
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-cyber text-slate-300 font-bold">SCALE:</span>
-          <input
-            type="range"
-            min="0.6"
-            max="1.5"
-            step="0.05"
-            value={currentItem.scale}
-            onChange={(e) => {
-              const val = parseFloat(e.target.value);
-              setConfig((prev) => ({
-                ...prev,
-                [selectedKey]: { ...prev[selectedKey], scale: val },
-              }));
-            }}
-            className="w-28 sm:w-40 accent-cyan-400 cursor-pointer"
-          />
-          <span className="font-mono text-xs font-bold text-cyan-300 w-10">
-            {Math.round(currentItem.scale * 100)}%
-          </span>
-        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2">
+            <span className="font-num text-[11px] font-bold text-[#98A3B3] uppercase">Scale</span>
+            <input
+              type="range"
+              min="0.6"
+              max="1.5"
+              step="0.05"
+              value={currentItem.scale}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value);
+                setConfig((prev) => ({
+                  ...prev,
+                  [selectedKey]: { ...prev[selectedKey], scale: val },
+                }));
+              }}
+              className="w-28 sm:w-36 ob-range"
+            />
+            <span className="font-num text-xs font-bold text-[#F1F3F5] w-10 text-right">
+              {Math.round(currentItem.scale * 100)}%
+            </span>
+          </label>
 
-        {/* Center-Right: Opacity Slider */}
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-cyber text-slate-300 font-bold">OPACITY:</span>
-          <input
-            type="range"
-            min="0.3"
-            max="1.0"
-            step="0.05"
-            value={currentItem.opacity}
-            onChange={(e) => {
-              const val = parseFloat(e.target.value);
-              setConfig((prev) => ({
-                ...prev,
-                [selectedKey]: { ...prev[selectedKey], opacity: val },
-              }));
-            }}
-            className="w-24 sm:w-32 accent-cyan-400 cursor-pointer"
-          />
-          <span className="font-mono text-xs font-bold text-cyan-300 w-10">
-            {Math.round(currentItem.opacity * 100)}%
-          </span>
+          <label className="flex items-center gap-2">
+            <span className="font-num text-[11px] font-bold text-[#98A3B3] uppercase">Opacity</span>
+            <input
+              type="range"
+              min="0.35"
+              max="1.0"
+              step="0.05"
+              value={currentItem.opacity}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value);
+                setConfig((prev) => ({
+                  ...prev,
+                  [selectedKey]: { ...prev[selectedKey], opacity: val },
+                }));
+              }}
+              className="w-24 sm:w-32 ob-range"
+            />
+            <span className="font-num text-xs font-bold text-[#F1F3F5] w-10 text-right">
+              {Math.round(currentItem.opacity * 100)}%
+            </span>
+          </label>
         </div>
       </div>
     </div>
