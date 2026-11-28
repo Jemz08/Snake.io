@@ -38,36 +38,21 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   if (!isOpen) return null;
 
   const tabs = [
-    { id: 'global' as const, label: 'All-Time', icon: Trophy },
+    { id: 'global' as const, label: 'All-time', icon: Trophy },
     { id: 'daily' as const, label: 'Daily', icon: Calendar },
-    { id: 'kills' as const, label: 'Most Kills', icon: Flame },
+    { id: 'kills' as const, label: 'Most kills', icon: Flame },
   ];
 
   return (
     <ModalShell
       id="leaderboard-modal"
-      title="Arena Rankings"
-      subtitle="Top pilots across active combat operations"
-      icon={<Trophy className="w-5 h-5" />}
+      title="Rankings"
+      icon={<Trophy className="w-4 h-4" strokeWidth={1.75} />}
       maxWidthClass="max-w-2xl"
       onClose={onClose}
-      footer={
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-[#98A3B3] truncate">
-            Rankings update automatically after each match.
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="ob-btn ob-btn-secondary !min-h-[36px] !px-4 text-xs shrink-0"
-          >
-            Close
-          </button>
-        </div>
-      }
     >
       {/* Unified Tab Strip */}
-      <div className="flex items-center gap-2 px-4 sm:px-5 py-2.5 border-b border-[#28313E] bg-[#0F1319] ob-scroll-x shrink-0">
+      <div className="flex items-center gap-1.5 px-4 sm:px-5 py-2 border-b border-[rgba(232,238,246,0.08)] bg-[#0E1219] ob-scroll-x shrink-0">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -80,11 +65,13 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 playRetroButtonClick();
                 setTab(t.id);
               }}
-              className={`ob-btn !min-h-[36px] !px-3.5 text-xs shrink-0 ${
-                active ? 'ob-btn-primary' : 'ob-btn-ghost'
+              className={`h-8 px-3 rounded-md text-xs font-medium inline-flex items-center gap-2 shrink-0 transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#19202B] text-[#EEF2F7] border border-[rgba(232,238,246,0.16)]'
+                  : 'text-[#99A4B3] border border-transparent hover:text-[#EEF2F7]'
               }`}
             >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>{t.label}</span>
             </button>
           );
@@ -94,7 +81,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
       {/* Rankings List */}
       <div className="p-4 sm:p-5 ob-scroll scrollbar-thin space-y-2 flex-1">
         {entries.length === 0 ? (
-          <div className="py-12 text-center text-sm text-[#98A3B3]">
+          <div className="py-12 text-center text-sm text-[#6B7687]">
             No arena records logged yet.
           </div>
         ) : (
@@ -106,78 +93,83 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             return (
               <div
                 key={`${entry.name}-${entry.rank}-${idx}`}
-                className={`flex items-center justify-between gap-3 p-2.5 sm:p-3 rounded-xl border transition-colors ${
+                className={`relative flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border transition-colors overflow-hidden ${
                   isUser
-                    ? 'bg-[#1D1810] border-[#F5A623]'
-                    : 'bg-[#141921] border-[#28313E]'
+                    ? 'bg-[#19202B] border-[#E8A32A]/65'
+                    : 'bg-[#11161E] border-[rgba(232,238,246,0.08)]'
                 }`}
               >
+                {isUser && (
+                  <span className="absolute inset-y-0 left-0 w-0.5 bg-[#E8A32A]" aria-hidden="true" />
+                )}
+
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center font-num font-bold text-xs shrink-0">
+                  <div className="w-7 h-7 rounded-md flex items-center justify-center font-num font-medium text-xs shrink-0">
                     {entry.rank === 1 ? (
-                      <div className="w-full h-full rounded-lg bg-[#F5A623] text-[#0B0F13] flex items-center justify-center">
-                        <Crown className="w-4 h-4" />
+                      <div className="w-full h-full rounded-md bg-[#E8A32A] text-[#0A0D12] flex items-center justify-center">
+                        <Crown className="w-3.5 h-3.5" strokeWidth={2} />
                       </div>
                     ) : entry.rank === 2 ? (
-                      <div className="w-full h-full rounded-lg bg-[#CBD5E1] text-[#0B0F13] flex items-center justify-center">
+                      <div className="w-full h-full rounded-md bg-[#CBD5E1] text-[#0A0D12] flex items-center justify-center">
                         2
                       </div>
                     ) : entry.rank === 3 ? (
-                      <div className="w-full h-full rounded-lg bg-[#B45309] text-white flex items-center justify-center">
+                      <div className="w-full h-full rounded-md bg-[#B07A48] text-[#0A0D12] flex items-center justify-center">
                         3
                       </div>
                     ) : (
-                      <span className="text-[#98A3B3]">#{entry.rank}</span>
+                      <span className="text-[#6B7687]">#{entry.rank}</span>
                     )}
                   </div>
 
                   <SnakeAvatar
-                    avatarId={skin.archetype === 'blackhole' || skin.archetype === 'phantom' ? 'void' : skin.archetype}
-                    size={30}
+                    avatarId={skin.archetype === 'blackhole' ? 'void' : skin.archetype}
+                    size={32}
+                    showBorder={false}
                     showBadge={false}
                     showGlow={false}
-                    rounded="xl"
-                    className="shrink-0"
+                    rounded="lg"
+                    className="bg-[#0A0D12] border border-[rgba(232,238,246,0.08)] shrink-0"
                   />
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
-                        className={`font-display font-bold text-sm uppercase tracking-wide truncate ${
-                          isUser ? 'text-[#F5A623]' : 'text-[#F1F3F5]'
+                        className={`text-sm font-medium truncate ${
+                          isUser ? 'text-[#E8A32A]' : 'text-[#EEF2F7]'
                         }`}
                       >
                         {entry.name}
                       </span>
                       {isUser && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#F5A623]/20 border border-[#F5A623]/50 font-num text-[10px] font-bold text-[#F5A623] shrink-0">
-                          YOU
+                        <span className="text-[11px] font-medium text-[#E8A32A] shrink-0">
+                          · You
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-[#98A3B3] block truncate">
+                    <span className="text-xs text-[#6B7687] block truncate">
                       {skin.name}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 sm:gap-5 text-right shrink-0">
+                <div className="flex items-center gap-4 sm:gap-5 text-right shrink-0">
                   <div>
-                    <span className="font-num text-[10px] text-[#98A3B3] uppercase block leading-none">
+                    <span className="text-[11px] text-[#6B7687] block leading-none">
                       Score
                     </span>
-                    <span className="font-num text-sm font-bold text-[#F5A623] mt-0.5 block">
+                    <span className="font-num text-sm font-medium text-[#EEF2F7] mt-0.5 block">
                       {entry.score.toLocaleString()}
                     </span>
                   </div>
 
                   <div className="w-12 sm:w-14">
-                    <span className="font-num text-[10px] text-[#98A3B3] uppercase block leading-none">
+                    <span className="text-[11px] text-[#6B7687] block leading-none">
                       Kills
                     </span>
-                    <span className="font-num text-sm font-bold text-[#E5484D] mt-0.5 inline-flex items-center justify-end gap-1">
-                      <Swords className="w-3 h-3 shrink-0" />
-                      {entry.kills}
+                    <span className="font-num text-sm font-medium text-[#E04F54] mt-0.5 inline-flex items-center justify-end gap-1">
+                      <Swords className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+                      <span>{entry.kills}</span>
                     </span>
                   </div>
                 </div>

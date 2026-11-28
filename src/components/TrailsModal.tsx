@@ -38,29 +38,14 @@ export const TrailsModal: React.FC<TrailsModalProps> = ({
 
   return (
     <ModalShell
-      title="Exhaust Trails"
-      subtitle="Particle wake emitters deployed behind your serpent in battle"
-      icon={<Sparkles className="w-5 h-5" />}
+      title="Exhaust trails"
+      icon={<Sparkles className="w-4 h-4" strokeWidth={1.75} />}
       maxWidthClass="max-w-2xl"
       onClose={onClose}
       headerRight={
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#141921] border border-[#F5A623]/40 font-num text-xs font-bold text-[#F5A623]">
-          <Coins className="w-3.5 h-3.5 shrink-0" />
+        <div className="flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-[#19202B] border border-[rgba(232,238,246,0.08)] font-num text-xs font-medium text-[#E8A32A]">
+          <Coins className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
           <span>${profile.coins.toLocaleString()}</span>
-        </div>
-      }
-      footer={
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-[#98A3B3] truncate">
-            Active across all 6 arena game modes.
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="ob-btn ob-btn-secondary !min-h-[36px] !px-4 text-xs shrink-0"
-          >
-            Done
-          </button>
         </div>
       }
     >
@@ -73,62 +58,65 @@ export const TrailsModal: React.FC<TrailsModalProps> = ({
           return (
             <div
               key={trail.id}
-              className={`p-4 rounded-xl border flex flex-col justify-between gap-3 transition-colors ${
+              className={`relative p-4 rounded-lg border flex flex-col justify-between gap-3 transition-colors overflow-hidden ${
                 isEquipped
-                  ? 'border-[#F5A623] bg-[#1D1810]'
+                  ? 'border-[#E8A32A]/70 bg-[#19202B]'
                   : isUnlocked
-                  ? 'border-[#333F50] bg-[#141921]'
-                  : 'border-[#222A36] bg-[#0E1218]'
+                  ? 'border-[rgba(232,238,246,0.12)] bg-[#11161E]'
+                  : 'border-[rgba(232,238,246,0.06)] bg-[#0E1219]'
               }`}
             >
+              {isEquipped && (
+                <span className="absolute inset-y-0 left-0 w-0.5 bg-[#E8A32A]" aria-hidden="true" />
+              )}
+
               <div>
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="w-8 h-8 rounded-lg border border-white/15 shrink-0"
+                      className="w-8 h-8 rounded-md border border-white/15 shrink-0"
                       style={{ backgroundColor: trail.color }}
                     />
                     <div className="min-w-0">
-                      <h3 className="font-display text-sm font-bold uppercase text-[#F1F3F5] truncate">
+                      <h3 className="text-sm font-medium text-[#EEF2F7] truncate">
                         {trail.name}
                       </h3>
-                      <span className="font-num text-[10px] font-bold uppercase text-[#98A3B3]">
-                        {trail.rarity || trail.badge}
+                      <span className="text-[11px] text-[#6B7687] capitalize">
+                        {(trail.rarity || trail.badge).toLowerCase()}
                       </span>
                     </div>
                   </div>
                   {isEquipped && (
-                    <span className="px-2 py-0.5 rounded bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#22C55E] font-num text-[10px] font-bold shrink-0">
-                      ACTIVE
+                    <span className="text-[11px] font-medium text-[#38B778] shrink-0">
+                      Active
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-[#98A3B3] leading-relaxed mb-3">{trail.description}</p>
+                <p className="text-xs text-[#99A4B3] leading-relaxed mb-3">{trail.description}</p>
 
-                {/* Clean solid swatch strip */}
-                <div className="h-2 rounded-full overflow-hidden bg-[#090C10] border border-[#222A36]">
+                <div className="h-1.5 rounded-full overflow-hidden bg-[#0A0D12] border border-[rgba(232,238,246,0.08)]">
                   <div className="h-full w-full" style={{ backgroundColor: trail.color }} />
                 </div>
               </div>
 
-              <div className="pt-2.5 border-t border-[#222A36]">
+              <div className="pt-2.5 border-t border-[rgba(232,238,246,0.08)]">
                 {isUnlocked ? (
                   <button
                     type="button"
                     onClick={() => handleEquip(trail.id)}
                     disabled={isEquipped}
-                    className={`ob-btn w-full !min-h-[36px] text-xs ${
-                      isEquipped ? 'ob-btn-ghost' : 'ob-btn-primary'
+                    className={`ob-btn w-full !h-9 text-xs ${
+                      isEquipped ? 'ob-btn-ghost' : 'ob-btn-primary chamfer-sm'
                     }`}
                   >
                     {isEquipped ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-[#22C55E]" />
+                        <Check className="w-3.5 h-3.5 text-[#38B778]" strokeWidth={2} />
                         <span>Equipped</span>
                       </>
                     ) : (
-                      <span>Equip Trail</span>
+                      <span>Equip trail</span>
                     )}
                   </button>
                 ) : (
@@ -136,11 +124,11 @@ export const TrailsModal: React.FC<TrailsModalProps> = ({
                     type="button"
                     onClick={() => handleBuy(trail)}
                     disabled={!canAfford}
-                    className={`ob-btn w-full !min-h-[36px] text-xs ${
-                      canAfford ? 'ob-btn-primary' : 'ob-btn-secondary'
+                    className={`ob-btn w-full !h-9 text-xs ${
+                      canAfford ? 'ob-btn-primary chamfer-sm' : 'ob-btn-secondary'
                     }`}
                   >
-                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    <Lock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                     <span>Unlock — ${trail.price.toLocaleString()}</span>
                   </button>
                 )}

@@ -28,39 +28,38 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, profi
   return (
     <ModalShell
       id="export-modal"
-      title="Save Backup"
-      subtitle="Export your local profile, cash, and unlocked gear"
-      icon={<Download className="w-5 h-5" />}
+      title="Save backup"
+      icon={<Download className="w-4 h-4" strokeWidth={1.75} />}
       maxWidthClass="max-w-md"
       onClose={onClose}
       footer={
         <button
           type="button"
           onClick={onClose}
-          className="ob-btn ob-btn-secondary w-full !min-h-[38px] text-xs"
+          className="ob-btn ob-btn-secondary w-full !h-9 text-xs"
         >
           Close
         </button>
       }
     >
-      <div className="p-4 sm:p-5 space-y-4">
-        <div className="ob-panel-inset p-4 space-y-3">
-          <div className="flex items-center gap-2 text-[#F5A623] font-display text-sm font-bold uppercase">
-            <HardDrive className="w-4 h-4 shrink-0" />
-            <span>Profile Snapshot (.JSON)</span>
+      <div className="p-4 sm:p-5">
+        <div className="ob-panel-inset p-4 space-y-3.5">
+          <div className="flex items-center gap-2 text-[#EEF2F7] text-sm font-medium">
+            <HardDrive className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+            <span>Profile snapshot (.json)</span>
           </div>
-          <p className="text-xs text-[#98A3B3] leading-relaxed">
-            Exports callsign <strong className="text-[#F1F3F5]">{profile.name}</strong>,{' '}
-            <strong className="font-num text-[#F5A623]">${profile.coins.toLocaleString()}</strong>{' '}
-            cash balance, {profile.unlockedSkinIds.length} unlocked skins, trails, and pass progress.
+          <p className="text-xs text-[#99A4B3] leading-relaxed">
+            Exports callsign <span className="text-[#EEF2F7] font-medium">{profile.name}</span>,{' '}
+            <span className="font-num text-[#E8A32A]">${profile.coins.toLocaleString()}</span> cash
+            balance, {profile.unlockedSkinIds.length} unlocked skins, trails, and pass progress.
           </p>
           <button
             type="button"
             onClick={handleDownloadSave}
-            className="ob-btn ob-btn-primary w-full !min-h-[44px] text-sm"
+            className="ob-btn ob-btn-primary chamfer-sm w-full !h-10 text-sm"
           >
-            <Download className="w-4 h-4 shrink-0" />
-            <span>Download Profile JSON</span>
+            <Download className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>Download profile JSON</span>
           </button>
         </div>
       </div>

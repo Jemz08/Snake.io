@@ -18,9 +18,8 @@ interface FireControlProps {
 }
 
 /**
- * Scale-accurate Boost + Laser Aim & Fire controls (Ordnance Bay style).
- * Computes real layout width/height from `boostScale` and `padScale` so buttons
- * and labels reserve their actual space and NEVER overlap at any scale.
+ * Scale-accurate Boost + Laser Aim & Fire controls.
+ * Computes true layout footprint from scale so controls never overlap at any HUD setting.
  */
 export const FireControl: React.FC<FireControlProps> = ({
   weapon,
@@ -46,16 +45,16 @@ export const FireControl: React.FC<FireControlProps> = ({
   const bScale = Math.max(0.6, Math.min(1.5, boostScale));
   const pScale = Math.max(0.6, Math.min(1.5, padScale));
 
-  const boostSize = Math.round(54 * bScale);
-  const boostIconSize = Math.round(30 * bScale);
-  const boostLabelSize = Math.max(9, Math.round(10 * bScale));
+  const boostSize = Math.round(52 * bScale);
+  const boostIconSize = Math.round(28 * bScale);
+  const boostLabelSize = Math.max(10, Math.round(11 * bScale));
 
   const padSize = Math.round(92 * pScale);
   const knobSize = Math.round(44 * pScale);
-  const weaponIconSize = Math.round(24 * pScale);
-  const padLabelSize = Math.max(9, Math.round(10 * pScale));
+  const weaponIconSize = Math.round(22 * pScale);
+  const padLabelSize = Math.max(10, Math.round(11 * pScale));
 
-  const groupGap = Math.max(10, Math.round(14 * Math.max(bScale, pScale)));
+  const groupGap = Math.max(12, Math.round(14 * Math.max(bScale, pScale)));
 
   const triggerHaptic = (ms: number = 15) => {
     try {
@@ -181,10 +180,10 @@ export const FireControl: React.FC<FireControlProps> = ({
       className="flex items-end select-none touch-none shrink-0"
       style={{ gap: groupGap }}
     >
-      {/* Boost Thruster Trigger */}
+      {/* Boost Trigger */}
       <div
         className="flex flex-col items-center shrink-0"
-        style={{ opacity: boostOpacity, gap: Math.max(4, Math.round(5 * bScale)) }}
+        style={{ opacity: boostOpacity, gap: 4 }}
       >
         <button
           id="btn-boost"
@@ -192,41 +191,41 @@ export const FireControl: React.FC<FireControlProps> = ({
           onPointerDown={handleBoostDown}
           onPointerUp={handleBoostUp}
           onPointerCancel={handleBoostUp}
-          aria-label="Boost Thrusters"
-          className={`rounded-xl flex items-center justify-center border-2 transition-transform duration-100 backdrop-blur-sm shadow-lg ${
+          aria-label="Boost thrusters"
+          className={`chamfer-sm flex items-center justify-center border transition-transform duration-100 backdrop-blur-sm ${
             isBoosting
-              ? 'bg-[#F5A623] border-[#FFE4B5] scale-95'
-              : 'bg-[#141921]/92 border-[#3B4758] active:scale-95'
+              ? 'bg-[#E8A32A] border-[rgba(255,224,150,0.6)] scale-95'
+              : 'bg-[#11161E]/86 border-[rgba(232,238,246,0.16)] active:scale-95'
           }`}
           style={{ width: boostSize, height: boostSize }}
         >
           <WeaponArtwork weapon="boost" size={boostIconSize} />
         </button>
         <span
-          className="font-display font-bold uppercase tracking-wider text-[#98A3B3] leading-none whitespace-nowrap"
+          className="font-medium text-[#99A4B3] leading-none whitespace-nowrap"
           style={{ fontSize: boostLabelSize }}
         >
-          BOOST
+          Boost
         </span>
       </div>
 
       {/* Turret Aim & Fire Pad */}
       <div
         className="flex flex-col items-center shrink-0"
-        style={{ opacity: padOpacity, gap: Math.max(4, Math.round(5 * pScale)) }}
+        style={{ opacity: padOpacity, gap: 4 }}
       >
         {hasAmmo && (targetLocked || isAiming) && (
           <div
             id="laser-aim-status-badge"
-            className={`px-2 py-0.5 rounded-md font-num font-bold uppercase tracking-wider flex items-center gap-1 border leading-none whitespace-nowrap ${
+            className={`px-2 py-0.5 rounded font-num font-medium flex items-center gap-1 border leading-none whitespace-nowrap ${
               targetLocked
-                ? 'bg-[#E5484D] border-[#FCA5A5] text-white'
-                : 'bg-[#0B0F13]/92 border-[#F5A623]/70 text-[#F5A623]'
+                ? 'bg-[#E04F54] border-[rgba(255,255,255,0.4)] text-white'
+                : 'bg-[#0A0D12]/88 border-[rgba(232,163,42,0.5)] text-[#E8A32A]'
             }`}
             style={{ fontSize: padLabelSize }}
           >
-            <Crosshair className="w-2.5 h-2.5 shrink-0" />
-            <span>{targetLocked ? 'LOCK' : `${deg}°`}</span>
+            <Crosshair className="w-2.5 h-2.5 shrink-0" strokeWidth={1.75} />
+            <span>{targetLocked ? 'Lock' : `${deg}°`}</span>
           </div>
         )}
 
@@ -237,21 +236,21 @@ export const FireControl: React.FC<FireControlProps> = ({
           onPointerMove={handlePadPointerMove}
           onPointerUp={handlePadPointerUp}
           onPointerCancel={handlePadPointerUp}
-          className={`relative rounded-full border-2 flex items-center justify-center transition-colors cursor-grab active:cursor-grabbing backdrop-blur-sm shadow-lg ${
+          className={`relative rounded-full border flex items-center justify-center transition-colors cursor-grab active:cursor-grabbing backdrop-blur-sm ${
             !hasAmmo
-              ? 'bg-[#0B0F13]/70 border-[#222A36] opacity-60'
+              ? 'bg-[#0A0D12]/65 border-[rgba(232,238,246,0.08)] opacity-55'
               : targetLocked
-              ? 'bg-[#211316]/80 border-[#E5484D]'
+              ? 'bg-[rgba(224,79,84,0.18)] border-[#E04F54]'
               : isAiming
-              ? 'bg-[#1D1810]/80 border-[#F5A623]'
-              : 'bg-[#0B0F13]/80 border-[#3B4758]'
+              ? 'bg-[rgba(232,163,42,0.12)] border-[#E8A32A]'
+              : 'bg-[#0A0D12]/78 border-[rgba(232,238,246,0.16)]'
           }`}
           style={{ width: padSize, height: padSize }}
         >
-          {/* Optical Crosshair Lines */}
-          <div className="absolute inset-2 rounded-full border border-dashed border-[#98A3B3]/20 pointer-events-none" />
-          <div className="absolute w-full h-px bg-[#98A3B3]/15 pointer-events-none" />
-          <div className="absolute h-full w-px bg-[#98A3B3]/15 pointer-events-none" />
+          {/* Quiet Optical Hairline Reticle */}
+          <div className="absolute inset-2.5 rounded-full border border-dashed border-[rgba(232,238,246,0.12)] pointer-events-none" />
+          <div className="absolute w-full h-px bg-[rgba(232,238,246,0.10)] pointer-events-none" />
+          <div className="absolute h-full w-px bg-[rgba(232,238,246,0.10)] pointer-events-none" />
 
           {/* Bearing Needle */}
           {hasAmmo && (
@@ -260,25 +259,25 @@ export const FireControl: React.FC<FireControlProps> = ({
               style={{ transform: `rotate(${aimAngle}rad)` }}
             >
               <div
-                className={`absolute right-1.5 h-1 rounded-full ${
-                  targetLocked ? 'bg-[#E5484D]' : 'bg-[#F5A623]'
+                className={`absolute right-1.5 h-0.5 rounded-full ${
+                  targetLocked ? 'bg-[#E04F54]' : 'bg-[#E8A32A]'
                 }`}
                 style={{ width: Math.max(12, Math.round(16 * pScale)) }}
               />
             </div>
           )}
 
-          {/* Thumb Turret Knob */}
+          {/* Turret Thumb Knob */}
           <div
             id="pad-laser-knob"
-            className={`rounded-full border-2 flex flex-col items-center justify-center pointer-events-none shadow-md ${
+            className={`rounded-full border flex flex-col items-center justify-center pointer-events-none ${
               !hasAmmo
-                ? 'bg-[#141921] border-[#28313E] text-[#667385]'
+                ? 'bg-[#11161E] border-[rgba(232,238,246,0.10)] text-[#6B7687]'
                 : targetLocked
-                ? 'bg-[#E5484D] border-white text-white'
+                ? 'bg-[#E04F54] border-white text-white'
                 : isAiming
-                ? 'bg-[#F5A623] border-[#FFE4B5] text-[#0B0F13]'
-                : 'bg-[#1B222C] border-[#4B5A70] text-[#F1F3F5]'
+                ? 'bg-[#E8A32A] border-[rgba(255,224,150,0.8)] text-[#0A0D12]'
+                : 'bg-[#19202B] border-[rgba(232,238,246,0.22)] text-[#EEF2F7]'
             }`}
             style={{
               width: knobSize,
@@ -289,24 +288,24 @@ export const FireControl: React.FC<FireControlProps> = ({
             {weapon ? (
               <WeaponArtwork weapon={weapon} size={weaponIconSize} />
             ) : (
-              <Crosshair className="w-4 h-4 opacity-50" />
+              <Crosshair className="w-4 h-4 opacity-50" strokeWidth={1.75} />
             )}
             {hasAmmo && (
               <span
-                className="font-num font-bold leading-none mt-0.5"
-                style={{ fontSize: Math.max(8, Math.round(9 * pScale)) }}
+                className="font-num font-medium leading-none mt-0.5"
+                style={{ fontSize: Math.max(9, Math.round(10 * pScale)) }}
               >
-                ×{ammo}
+                {ammo}
               </span>
             )}
           </div>
         </div>
 
         <span
-          className="font-display font-bold uppercase tracking-wider text-[#98A3B3] leading-none whitespace-nowrap"
+          className="font-medium text-[#99A4B3] leading-none whitespace-nowrap"
           style={{ fontSize: padLabelSize }}
         >
-          AIM &amp; FIRE
+          Aim &amp; fire
         </span>
       </div>
     </div>

@@ -35,10 +35,11 @@ import {
   Target,
   Shield,
   Sliders,
-  Activity,
   Navigation,
+  Menu,
+  X,
 } from 'lucide-react';
-import { getSoundMuted, setSoundMuted } from '../utils/audio';
+import { getSoundMuted, setSoundMuted, playRetroButtonClick } from '../utils/audio';
 import { useFpsDetector } from '../utils/fpsDetector';
 import { useScreenOrientation, getAdaptiveScale } from '../utils/orientation';
 
@@ -102,6 +103,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 }) => {
   const [hudConfig, setHudConfig] = useState<HudLayoutConfig>(loadHudLayout);
   const [showHudCustomizer, setShowHudCustomizer] = useState(false);
+  const [showQuickMenu, setShowQuickMenu] = useState(false);
   const [muted, setMuted] = React.useState(getSoundMuted());
   const [isFullscreen, setIsFullscreen] = useState(false);
   const fpsInfo = useFpsDetector();
@@ -156,28 +158,30 @@ export const GameHud: React.FC<GameHudProps> = ({
 
   const currentWeaponCfg = player?.weapon ? WEAPONS[player.weapon] : null;
 
-  // Single unified effective scales (no double scaling anywhere!)
   const effJoystickScale = hudConfig.joystick.scale * adaptiveScale;
   const effFireScale = hudConfig.firePad.scale * adaptiveScale;
   const effBoostScale = hudConfig.boostBtn.scale * adaptiveScale;
   const effAbilityScale = (hudConfig.abilityBtn?.scale ?? 1.0) * adaptiveScale;
-  const effMinimapScale = hudConfig.minimap.scale * (screenDim.isPortrait ? 0.85 : 1.0) * adaptiveScale;
-  const effWeaponScale = Math.max(0.75, Math.min(1.25, hudConfig.weaponGauge.scale * adaptiveScale));
+  const effMinimapScale = hudConfig.minimap.scale * (screenDim.isPortrait ? 0.84 : 1.0) * adaptiveScale;
+  const effWeaponScale = Math.max(0.75, Math.min(1.2, hudConfig.weaponGauge.scale * adaptiveScale));
 
-  // Dynamic gap for bottom-right controls so scaling up never causes collisions
-  const rightControlsGap = Math.max(10, Math.round(14 * Math.max(effAbilityScale, effBoostScale, effFireScale)));
-
-  // Fixed joystick diameter for positioning Taunts safely above it
+  const rightControlsGap = Math.max(12, Math.round(14 * Math.max(effAbilityScale, effBoostScale, effFireScale)));
   const fixedJoystickFootprint = Math.round(104 * Math.max(0.6, Math.min(1.5, effJoystickScale)));
+
+  const bossHpScale = bossRaidInfo
+    ? Math.max(0, Math.min(1, bossRaidInfo.hp / Math.max(1, bossRaidInfo.maxHp)))
+    : 0;
+  const bossShieldScale =
+    bossRaidInfo && bossRaidInfo.maxShieldHp > 0
+      ? Math.max(0, Math.min(1, bossRaidInfo.shieldHp / bossRaidInfo.maxShieldHp))
+      : 0;
 
   return (
     <div
       id="game-hud-overlay"
       className="fixed inset-0 pointer-events-none overflow-hidden select-none z-20"
     >
-      {/* ============================================================== */}
-      {/* FLOATING JOYSTICK (Un-transformed viewport root — 1:1 touch)   */}
-      {/* ============================================================== */}
+      {/* Floating Joystick Root — 1:1 un-transformed touch */}
       {hudConfig.isFloatingJoystick && hudConfig.joystick.visible && (
         <VirtualJoystick
           onMove={onSteer}
@@ -188,371 +192,338 @@ export const GameHud: React.FC<GameHudProps> = ({
       )}
 
       {/* ============================================================== */}
-      {/* TOP SAFE-AREA 3-ZONE GRID (Zero Collisions Across All Widths)  */}
+      {/* TOP SAFE-AREA 3-ZONE GRID — Frameless telemetry, max open view */}
       {/* ============================================================== */}
       <div
         className="absolute inset-x-0 top-0 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 pointer-events-none z-30"
         style={{
-          paddingTop: 'max(6px, env(safe-area-inset-top, 6px))',
-          paddingLeft: 'max(8px, env(safe-area-inset-left, 8px))',
-          paddingRight: 'max(8px, env(safe-area-inset-right, 8px))',
+          paddingTop: 'max(8px, env(safe-area-inset-top, 8px))',
+          paddingLeft: 'max(10px, env(safe-area-inset-left, 10px))',
+          paddingRight: 'max(10px, env(safe-area-inset-right, 10px))',
         }}
       >
-        {/* ZONE 1: TOP-LEFT — Vital Stats, Toolbar, Kill Feed & Weapon Gauge */}
+        {/* ZONE 1: TOP-LEFT — Compact Menu Trigger + Single-Strip Telemetry + Quiet Kill Feed */}
         <div id="hud-anchor-top-left" className="flex flex-col items-start gap-1.5 min-w-0">
-          {/* Vital Stats Strip */}
-          {hudConfig.statsBar.visible && (
-            <div
-              className="ob-hud-plate p-1 sm:p-1.5 flex items-center gap-1.5 pointer-events-auto flex-wrap max-w-[min(420px,58vw)]"
-              style={{ opacity: hudConfig.statsBar.opacity }}
+          <div className="flex items-center gap-1.5 pointer-events-auto">
+            {/* Single Corner Pause / Utility Trigger (Replaces 6 Permanent Combat Icons) */}
+            <button
+              id="btn-hud-menu"
+              type="button"
+              onClick={() => {
+                playRetroButtonClick();
+                setShowQuickMenu((prev) => !prev);
+              }}
+              aria-label={showQuickMenu ? 'Close menu' : 'Open match menu'}
+              aria-expanded={showQuickMenu}
+              title="Match menu"
+              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                showQuickMenu
+                  ? 'bg-[#19202B] border-[rgba(232,163,42,0.5)] text-[#EEF2F7]'
+                  : 'ob-hud-plate text-[#99A4B3] hover:text-[#EEF2F7]'
+              }`}
             >
-              <SnakeAvatar
-                avatarId={selectedAvatarId || player?.archetype || 'angel'}
-                size={24}
-                showBadge={false}
-                showGlow={false}
-                rounded="xl"
-              />
+              {showQuickMenu ? (
+                <X className="w-4 h-4" strokeWidth={1.75} />
+              ) : (
+                <Menu className="w-4 h-4" strokeWidth={1.75} />
+              )}
+            </button>
 
-              <div className="px-2 py-0.5 rounded-md bg-[#141921] border border-[#28313E] flex items-center gap-1.5">
-                <span className="font-num text-[10px] font-bold text-[#98A3B3] uppercase">SCR</span>
-                <span className="font-num text-xs font-bold text-[#F5A623]">
-                  {player?.score || 0}
-                </span>
-              </div>
+            {/* Single Frameless Vital Telemetry Strip — Zero Nested Boxes */}
+            {hudConfig.statsBar.visible && (
+              <div
+                className="ob-hud-plate h-9 px-2.5 flex items-center gap-2.5"
+                style={{ opacity: hudConfig.statsBar.opacity }}
+              >
+                <SnakeAvatar
+                  avatarId={selectedAvatarId || (player?.archetype === 'blackhole' ? 'void' : player?.archetype) || 'angel'}
+                  size={22}
+                  showBorder={false}
+                  rounded="md"
+                />
 
-              <div className="px-2 py-0.5 rounded-md bg-[#141921] border border-[#28313E] flex items-center gap-1">
-                <Swords className="w-3 h-3 text-[#E5484D] shrink-0" />
-                <span className="font-num text-xs font-bold text-[#F1F3F5]">
-                  {player?.kills || 0}
-                </span>
-              </div>
-
-              {screenDim.isLandscape && screenDim.width >= 700 && (
-                <div className="px-2 py-0.5 rounded-md bg-[#141921] border border-[#28313E] flex items-center gap-1">
-                  <span className="font-num text-[10px] text-[#98A3B3]">LEN</span>
-                  <span className="font-num text-xs font-bold text-[#F1F3F5]">
-                    {player ? Math.floor(player.length) : 0}
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[11px] text-[#6B7687] hidden xs:inline">Score</span>
+                  <span className="font-num text-sm font-medium text-[#EEF2F7]">
+                    {(player?.score || 0).toLocaleString()}
                   </span>
                 </div>
-              )}
 
-              {player?.shieldHp && player.shieldHp > 0 ? (
-                <div className="px-2 py-0.5 rounded-md bg-[#38BDF8]/15 border border-[#38BDF8]/50 flex items-center gap-1 text-[#38BDF8]">
-                  <Shield className="w-3 h-3 shrink-0" />
-                  <span className="font-num text-xs font-bold">{Math.round(player.shieldHp)}</span>
-                  {player.shieldTimer !== undefined && (
-                    <span className="font-num text-[10px] opacity-80">
-                      {Math.ceil(player.shieldTimer)}s
-                    </span>
-                  )}
+                <span className="h-3.5 w-px bg-[rgba(232,238,246,0.10)]" />
+
+                <div className="flex items-center gap-1">
+                  <Swords className="w-3.5 h-3.5 text-[#E04F54] shrink-0" strokeWidth={1.75} />
+                  <span className="font-num text-sm font-medium text-[#EEF2F7]">
+                    {player?.kills || 0}
+                  </span>
                 </div>
-              ) : null}
 
-              <div
-                id="hud-fps-detector"
-                className="px-1.5 py-0.5 rounded-md bg-[#141921] border border-[#28313E] flex items-center gap-1"
-                title={`FPS: ${fpsInfo.currentFps} (${fpsInfo.label})`}
-              >
-                <Activity
-                  className={`w-3 h-3 shrink-0 ${
+                {screenDim.isLandscape && screenDim.width >= 720 && (
+                  <>
+                    <span className="h-3.5 w-px bg-[rgba(232,238,246,0.10)]" />
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-[11px] text-[#6B7687]">Len</span>
+                      <span className="font-num text-xs font-medium text-[#99A4B3]">
+                        {player ? Math.floor(player.length) : 0}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {player?.shieldHp && player.shieldHp > 0 ? (
+                  <>
+                    <span className="h-3.5 w-px bg-[rgba(232,238,246,0.10)]" />
+                    <div className="flex items-center gap-1 text-[#4DA6E8]">
+                      <Shield className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                      <span className="font-num text-xs font-medium">{Math.round(player.shieldHp)}</span>
+                      {player.shieldTimer !== undefined && (
+                        <span className="font-num text-[11px] opacity-75">
+                          {Math.ceil(player.shieldTimer)}s
+                        </span>
+                      )}
+                    </div>
+                  </>
+                ) : null}
+
+                <span className="h-3.5 w-px bg-[rgba(232,238,246,0.10)] hidden sm:block" />
+
+                <span
+                  id="hud-fps-detector"
+                  className={`hidden sm:inline font-num text-[11px] ${
                     fpsInfo.currentFps >= 55
-                      ? 'text-[#22C55E]'
+                      ? 'text-[#6B7687]'
                       : fpsInfo.currentFps >= 30
-                      ? 'text-[#F5A623]'
-                      : 'text-[#E5484D]'
+                      ? 'text-[#E8A32A]'
+                      : 'text-[#E04F54]'
                   }`}
-                />
-                <span className="font-num text-[11px] font-bold text-[#98A3B3]">
-                  {fpsInfo.currentFps}
+                  title={`FPS: ${fpsInfo.currentFps} (${fpsInfo.label})`}
+                >
+                  {fpsInfo.currentFps} fps
                 </span>
               </div>
+            )}
+          </div>
+
+          {/* Expandable Match Quick-Menu Popover */}
+          {showQuickMenu && (
+            <div className="pointer-events-auto ob-panel-solid p-1.5 w-48 flex flex-col gap-0.5 ui-modal-dialog">
+              <button
+                id="btn-hud-sound"
+                type="button"
+                onClick={toggleSound}
+                className="h-8 px-2.5 rounded-md hover:bg-[#19202B] flex items-center gap-2.5 text-xs text-[#EEF2F7] transition-colors cursor-pointer"
+              >
+                {muted ? (
+                  <VolumeX className="w-4 h-4 text-[#E04F54] shrink-0" strokeWidth={1.75} />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                )}
+                <span>{muted ? 'Unmute sound' : 'Mute sound'}</span>
+              </button>
+
+              <button
+                id="btn-hud-customize"
+                type="button"
+                onClick={() => {
+                  setShowQuickMenu(false);
+                  setShowHudCustomizer(true);
+                }}
+                className="h-8 px-2.5 rounded-md hover:bg-[#19202B] flex items-center gap-2.5 text-xs text-[#EEF2F7] transition-colors cursor-pointer"
+              >
+                <Sliders className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                <span>Controls layout</span>
+              </button>
+
+              {onOpenMissions && (
+                <button
+                  id="btn-hud-missions"
+                  type="button"
+                  onClick={() => {
+                    setShowQuickMenu(false);
+                    onOpenMissions();
+                  }}
+                  className="h-8 px-2.5 rounded-md hover:bg-[#19202B] flex items-center gap-2.5 text-xs text-[#EEF2F7] transition-colors cursor-pointer"
+                >
+                  <Target className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                  <span>Daily contracts</span>
+                </button>
+              )}
+
+              {onOpenLeaderboard && (
+                <button
+                  id="btn-hud-leaderboard"
+                  type="button"
+                  onClick={() => {
+                    setShowQuickMenu(false);
+                    onOpenLeaderboard();
+                  }}
+                  className="h-8 px-2.5 rounded-md hover:bg-[#19202B] flex items-center gap-2.5 text-xs text-[#EEF2F7] transition-colors cursor-pointer"
+                >
+                  <Trophy className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                  <span>Rankings</span>
+                </button>
+              )}
+
+              <button
+                id="btn-hud-fullscreen"
+                type="button"
+                onClick={toggleFullscreen}
+                className="h-8 px-2.5 rounded-md hover:bg-[#19202B] flex items-center gap-2.5 text-xs text-[#EEF2F7] transition-colors cursor-pointer"
+              >
+                {isFullscreen ? (
+                  <Minimize className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                ) : (
+                  <Maximize className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                )}
+                <span>{isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}</span>
+              </button>
+
+              <div className="my-1 h-px bg-[rgba(232,238,246,0.08)]" />
+
+              <button
+                id="btn-hud-exit"
+                type="button"
+                onClick={onExitToLobby}
+                className="h-8 px-2.5 rounded-md hover:bg-[rgba(224,79,84,0.16)] flex items-center gap-2.5 text-xs text-[#F4A3A6] transition-colors cursor-pointer"
+              >
+                <Home className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span>Leave match</span>
+              </button>
             </div>
           )}
 
-          {/* Utility Toolbar */}
-          <div className="ob-hud-plate p-1 flex items-center gap-1 pointer-events-auto">
-            <button
-              id="btn-hud-sound"
-              type="button"
-              onClick={toggleSound}
-              aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
-              title={muted ? 'Unmute' : 'Mute'}
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-[#141921] hover:bg-[#1B222C] border border-[#28313E] flex items-center justify-center transition-colors cursor-pointer"
-            >
-              {muted ? (
-                <VolumeX className="w-3.5 h-3.5 text-[#E5484D]" />
-              ) : (
-                <Volume2 className="w-3.5 h-3.5 text-[#F1F3F5]" />
-              )}
-            </button>
-
-            {onOpenMissions && (
-              <button
-                id="btn-hud-missions"
-                type="button"
-                onClick={onOpenMissions}
-                aria-label="Daily Missions"
-                title="Daily Missions"
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-[#141921] hover:bg-[#1B222C] border border-[#28313E] flex items-center justify-center text-[#F5A623] transition-colors cursor-pointer"
-              >
-                <Target className="w-3.5 h-3.5" />
-              </button>
-            )}
-
-            {onOpenLeaderboard && (
-              <button
-                id="btn-hud-leaderboard"
-                type="button"
-                onClick={onOpenLeaderboard}
-                aria-label="Leaderboard"
-                title="Leaderboard"
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-[#141921] hover:bg-[#1B222C] border border-[#28313E] flex items-center justify-center text-[#F5A623] transition-colors cursor-pointer"
-              >
-                <Trophy className="w-3.5 h-3.5" />
-              </button>
-            )}
-
-            <button
-              id="btn-hud-customize"
-              type="button"
-              onClick={() => setShowHudCustomizer(true)}
-              aria-label="Customize Controls"
-              title="Customize HUD Layout"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-[#141921] hover:bg-[#1B222C] border border-[#28313E] flex items-center justify-center text-[#98A3B3] hover:text-white transition-colors cursor-pointer"
-            >
-              <Sliders className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              id="btn-hud-fullscreen"
-              type="button"
-              onClick={toggleFullscreen}
-              aria-label="Toggle Fullscreen"
-              title="Fullscreen"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-[#141921] hover:bg-[#1B222C] border border-[#28313E] hidden xs:flex items-center justify-center text-[#98A3B3] hover:text-white transition-colors cursor-pointer"
-            >
-              {isFullscreen ? (
-                <Minimize className="w-3.5 h-3.5 text-[#F5A623]" />
-              ) : (
-                <Maximize className="w-3.5 h-3.5" />
-              )}
-            </button>
-
-            <button
-              id="btn-hud-exit"
-              type="button"
-              onClick={onExitToLobby}
-              aria-label="Return to Lobby"
-              title="Exit to Lobby"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-[#211316] hover:bg-[#E5484D]/30 border border-[#E5484D]/45 flex items-center justify-center text-[#FCA5A5] transition-colors cursor-pointer"
-            >
-              <Home className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Quiet Kill Feed */}
+          {/* Subtle Frameless Kill Feed */}
           {killFeed.length > 0 && (
-            <div id="kill-feed" className="flex flex-col gap-1 max-w-[220px] sm:max-w-[260px]">
+            <div id="kill-feed" className="flex flex-col gap-1 max-w-[230px] pt-0.5">
               {killFeed.slice(0, screenDim.isShortScreen ? 1 : 2).map((kf) => (
                 <div
                   key={kf.id}
-                  className="ob-hud-plate px-2 py-0.5 text-[10px] font-body text-[#98A3B3] flex items-center gap-1.5 min-w-0"
+                  className="px-2 py-0.5 rounded bg-[#0A0D12]/65 text-[11px] text-[#99A4B3] flex items-center gap-1.5 min-w-0"
                 >
-                  <span className="font-semibold text-[#F1F3F5] truncate max-w-[76px]">{kf.killer}</span>
-                  <span className="font-num text-[9px] font-bold uppercase text-[#E5484D] shrink-0">
-                    {kf.weapon === 'grenade' ? 'BLAST' : 'KO'}
+                  <span className="font-medium text-[#EEF2F7] truncate max-w-[80px]">{kf.killer}</span>
+                  <span className="font-num text-[10px] text-[#E04F54] shrink-0">
+                    {kf.weapon === 'grenade' ? 'blast' : 'ko'}
                   </span>
-                  <span className="truncate max-w-[76px]">{kf.victim}</span>
+                  <span className="truncate max-w-[80px]">{kf.victim}</span>
                 </div>
               ))}
             </div>
           )}
-
-          {/* Compact Docked Weapon Gauge — flows cleanly below top-left bar, zero vertical collision */}
-          {currentWeaponCfg && player && hudConfig.weaponGauge.visible && (
-            <div
-              id="hud-anchor-mid-left-weapon"
-              className="ob-hud-plate pointer-events-auto flex items-center gap-2 border-[#F5A623]/50"
-              style={{
-                padding: `${Math.round(6 * effWeaponScale)}px ${Math.round(10 * effWeaponScale)}px`,
-                opacity: hudConfig.weaponGauge.opacity,
-              }}
-            >
-              <div
-                className="rounded-lg bg-[#141921] border border-[#333F50] flex items-center justify-center shrink-0"
-                style={{
-                  width: Math.round(34 * effWeaponScale),
-                  height: Math.round(34 * effWeaponScale),
-                }}
-              >
-                <WeaponArtwork weapon={player.weapon!} size={Math.round(24 * effWeaponScale)} />
-              </div>
-
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-baseline gap-1.5">
-                  <span
-                    className="font-num font-bold text-[#F1F3F5] leading-none"
-                    style={{ fontSize: Math.round(15 * effWeaponScale) }}
-                  >
-                    {player.ammo}
-                  </span>
-                  <span
-                    className="font-num text-[#98A3B3] leading-none"
-                    style={{ fontSize: Math.round(10 * effWeaponScale) }}
-                  >
-                    /{currentWeaponCfg.ammo}
-                  </span>
-                </div>
-
-                {/* Horizontal Segmented Ammo Pips */}
-                <div className="flex items-center gap-0.5 mt-1">
-                  {Array.from({ length: Math.min(currentWeaponCfg.ammo, 6) }).map((_, idx) => {
-                    const threshold = (idx + 1) * (currentWeaponCfg.ammo / Math.min(currentWeaponCfg.ammo, 6));
-                    const filled = player.ammo >= threshold;
-                    return (
-                      <div
-                        key={idx}
-                        className="h-1.5 rounded-[2px] transition-colors"
-                        style={{
-                          width: Math.round(10 * effWeaponScale),
-                          backgroundColor: filled ? '#F5A623' : '#28313E',
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-
-                <span
-                  className="font-display font-bold uppercase tracking-wider text-[#98A3B3] mt-0.5 leading-none truncate"
-                  style={{ fontSize: Math.max(9, Math.round(10 * effWeaponScale)) }}
-                >
-                  {currentWeaponCfg.name}
-                </span>
-              </div>
-            </div>
-          )}
         </div>
 
-        {/* ZONE 2: TOP-CENTER — Mode Badge, Boss Bar, Bounty Compass, Announcements */}
+        {/* ZONE 2: TOP-CENTER — Mode Context, Boss Bar, Bounty Compass, Event Banner */}
         <div
           id="hud-anchor-top-center"
           className="flex flex-col items-center gap-1.5 min-w-0 max-w-full px-1"
         >
           {gameMode !== 'battle_royale' && (
-            <div className="ob-hud-plate px-2.5 py-1 flex items-center gap-2 max-w-full border-[#3B4758]">
-              <ModeEmblem mode={gameMode} size={18} />
+            <div className="ob-hud-plate h-8 px-3 flex items-center gap-2 max-w-full">
+              <ModeEmblem mode={gameMode} size={16} />
               {gameMode === 'horde' && (
-                <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#F1F3F5] truncate">
-                  WAVE {wave} <span className="font-num text-[#F5A623] ml-1">· {enemiesRemaining} LEFT</span>
+                <span className="text-xs font-medium text-[#EEF2F7] truncate">
+                  Wave {wave} <span className="font-num text-[#E8A32A] ml-1">{enemiesRemaining} left</span>
                 </span>
               )}
               {gameMode === 'boss_raid' && (
-                <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#F1F3F5] truncate">
-                  BOSS RAID <span className="font-num text-[#F5A623] ml-1">P{bossRaidInfo?.phase || 1}/3</span>
+                <span className="text-xs font-medium text-[#EEF2F7] truncate">
+                  Boss Raid <span className="font-num text-[#E8A32A] ml-1">Phase {bossRaidInfo?.phase || 1}/3</span>
                 </span>
               )}
               {gameMode === 'bounty_hunt' && (
-                <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#F1F3F5] truncate">
-                  BOUNTY HUNT <span className="font-num text-[#F5A623] ml-1">3.5×</span>
+                <span className="text-xs font-medium text-[#EEF2F7] truncate">
+                  Bounty Hunt <span className="font-num text-[#E8A32A] ml-1">3.5x</span>
                 </span>
               )}
               {gameMode === 'pellet_rush' && (
-                <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#F1F3F5] truncate">
-                  PELLET RUSH <span className="font-num text-[#F5A623] ml-1">{Math.ceil(pelletRushTimer)}s</span>
+                <span className="text-xs font-medium text-[#EEF2F7] truncate">
+                  Pellet Rush <span className="font-num text-[#E8A32A] ml-1">{Math.ceil(pelletRushTimer)}s</span>
                 </span>
               )}
               {gameMode === 'instant_death' && (
-                <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#FCA5A5] truncate">
-                  HARDCORE 1-HIT
+                <span className="text-xs font-medium text-[#F4A3A6] truncate">
+                  Hardcore 1-Hit
                 </span>
               )}
             </div>
           )}
 
-          {/* Boss Raid Health Bar */}
+          {/* Boss Raid Health Telemetry */}
           {bossRaidInfo && (
-            <div className="w-full max-w-sm ob-hud-plate p-2 border-[#E5484D]/55 pointer-events-auto flex flex-col gap-1.5">
+            <div className="w-full max-w-sm ob-hud-plate p-2.5 border-[rgba(224,79,84,0.42)] pointer-events-auto flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <img
                     src={GAME_ART.bossHydra}
                     alt="Mecha-Hydra Boss"
-                    className="w-6 h-6 rounded-md border border-[#E5484D]/70 object-cover shrink-0"
+                    className="w-5 h-5 rounded object-cover shrink-0"
                   />
-                  <span className="font-display text-xs sm:text-sm font-extrabold uppercase text-[#F1F3F5] truncate">
+                  <span className="text-xs sm:text-sm font-medium text-[#EEF2F7] truncate">
                     {bossRaidInfo.name}
                   </span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded bg-[#1B222C] border border-[#F5A623]/40 font-num text-[10px] font-bold text-[#F5A623] shrink-0">
-                  P{bossRaidInfo.phase}/3 {bossRaidInfo.isEnraged ? 'OVERDRIVE' : ''}
+                <span className="font-num text-[11px] text-[#E8A32A] shrink-0">
+                  P{bossRaidInfo.phase}/3{bossRaidInfo.isEnraged ? ' · Overdrive' : ''}
                 </span>
               </div>
 
               {bossRaidInfo.shieldHp > 0 && (
-                <div className="w-full h-1.5 rounded-full bg-[#090C10] border border-[#28313E] overflow-hidden">
+                <div className="w-full h-1 rounded-full bg-[#0A0D12] overflow-hidden">
                   <div
-                    className="h-full bg-[#38BDF8]"
-                    style={{ width: `${Math.min(100, (bossRaidInfo.shieldHp / bossRaidInfo.maxShieldHp) * 100)}%` }}
+                    className="h-full w-full bg-[#4DA6E8] origin-left transition-transform duration-150"
+                    style={{ transform: `scaleX(${bossShieldScale})` }}
                   />
                 </div>
               )}
 
-              <div className="w-full h-2.5 rounded-full bg-[#090C10] border border-[#28313E] overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-[#0A0D12] overflow-hidden">
                 <div
-                  className="h-full bg-[#E5484D] transition-all duration-150"
-                  style={{ width: `${Math.min(100, Math.max(0, (bossRaidInfo.hp / bossRaidInfo.maxHp) * 100))}%` }}
+                  className="h-full w-full bg-[#E04F54] origin-left transition-transform duration-150"
+                  style={{ transform: `scaleX(${bossHpScale})` }}
                 />
               </div>
 
-              <div className="flex items-center justify-between font-num text-[10px] text-[#98A3B3]">
-                <span>HP {Math.max(0, bossRaidInfo.hp)}/{bossRaidInfo.maxHp}</span>
-                <span>CORES {bossRaidInfo.coresRemaining}/{bossRaidInfo.totalCores}</span>
+              <div className="flex items-center justify-between font-num text-[11px] text-[#99A4B3]">
+                <span>{Math.max(0, bossRaidInfo.hp).toLocaleString()} / {bossRaidInfo.maxHp.toLocaleString()} HP</span>
+                <span>Cores {bossRaidInfo.coresRemaining}/{bossRaidInfo.totalCores}</span>
               </div>
 
               {bossRaidInfo.telegraph && (
-                <div className="text-center font-display text-xs font-bold uppercase text-[#FCA5A5] bg-[#211316] border border-[#E5484D]/50 rounded-md py-0.5 px-2 truncate">
-                  {bossRaidInfo.telegraph}
+                <div className="text-center text-xs font-medium text-[#F4A3A6] bg-[rgba(224,79,84,0.14)] rounded py-0.5 px-2 truncate">
+                  {bossRaidInfo.telegraph.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F!]/gu, '').trim()}
                 </div>
               )}
             </div>
           )}
 
-          {/* Bounty Radar Beacon */}
+          {/* Bounty Compass Beacon */}
           {bountyInfo && (
             <div className="max-w-full pointer-events-auto">
               {bountyInfo.isPlayer ? (
-                <div className="ob-hud-plate px-3 py-1.5 border-[#F5A623] flex items-center gap-2 max-w-full">
+                <div className="ob-hud-plate px-3 py-1.5 border-[rgba(232,163,42,0.5)] flex items-center gap-2 max-w-full">
                   <img
                     src={GAME_ART.bountyHvt}
                     alt="Most Wanted"
-                    className="w-5 h-5 rounded-full border border-[#F5A623] object-cover shrink-0"
+                    className="w-4 h-4 rounded-full object-cover shrink-0"
                   />
-                  <span className="font-display text-xs font-extrabold uppercase text-[#F5A623] truncate">
-                    MOST WANTED · SURVIVE {bountyInfo.survivalTimer || 20}s
+                  <span className="text-xs font-medium text-[#E8A32A] truncate">
+                    Most wanted · survive {bountyInfo.survivalTimer || 20}s
                   </span>
-                  <span className="font-num text-[10px] font-bold text-[#F1F3F5] bg-[#1B222C] px-1.5 py-0.5 rounded shrink-0">
-                    +$350
-                  </span>
+                  <span className="font-num text-xs text-[#EEF2F7] shrink-0">+$350</span>
                 </div>
               ) : (
-                <div className="ob-hud-plate px-2.5 py-1 border-[#F5A623]/50 flex items-center gap-1.5 max-w-full">
-                  <img
-                    src={GAME_ART.bountyHvt}
-                    alt="Target"
-                    className="w-5 h-5 rounded-full border border-[#E5484D] object-cover shrink-0"
-                  />
+                <div className="ob-hud-plate px-2.5 py-1 flex items-center gap-2 max-w-full">
                   <Navigation
-                    className="w-3.5 h-3.5 text-[#F5A623] shrink-0 transition-transform duration-100"
+                    className="w-3.5 h-3.5 text-[#E8A32A] shrink-0 transition-transform duration-100"
+                    strokeWidth={1.75}
                     style={{ transform: `rotate(${bountyInfo.angleToTarget + Math.PI / 2}rad)` }}
                   />
-                  <span className="font-display text-xs font-bold text-[#F1F3F5] truncate max-w-[90px]">
+                  <span className="text-xs font-medium text-[#EEF2F7] truncate max-w-[96px]">
                     {bountyInfo.targetName}
                   </span>
-                  <span className="font-num text-[11px] font-bold text-[#98A3B3] shrink-0">
+                  <span className="font-num text-xs text-[#99A4B3] shrink-0">
                     {bountyInfo.distance}m
                   </span>
-                  <span className="font-num text-[11px] font-bold text-[#F5A623] shrink-0">
+                  <span className="font-num text-xs text-[#E8A32A] shrink-0">
                     ${bountyInfo.bountyValue}
                   </span>
                 </div>
@@ -560,22 +531,22 @@ export const GameHud: React.FC<GameHudProps> = ({
             </div>
           )}
 
-          {/* Wave / Event Announcement */}
+          {/* Event Banner */}
           {waveAnnouncement && (
-            <div className="ob-hud-plate px-4 py-1.5 border-[#F5A623] text-center max-w-full">
-              <span className="font-display text-sm sm:text-base font-extrabold uppercase tracking-widest text-[#F5A623]">
-                {waveAnnouncement}
+            <div className="ob-hud-plate px-4 py-1.5 border-[rgba(232,163,42,0.5)] text-center max-w-full">
+              <span className="text-xs sm:text-sm font-medium text-[#E8A32A]">
+                {waveAnnouncement.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F!]/gu, '').trim()}
               </span>
             </div>
           )}
         </div>
 
-        {/* ZONE 3: TOP-RIGHT — Collapsible Ranks & Scale-Accurate Radar */}
+        {/* ZONE 3: TOP-RIGHT — Frameless Collapsible Ranks & Radar Scope */}
         <div id="hud-anchor-top-right" className="flex flex-col items-end gap-1.5 shrink-0">
           {hudConfig.leaderboard.visible && (
             <div
               id="arena-leaderboard"
-              className="w-32 sm:w-44 ob-hud-plate p-1.5 pointer-events-auto"
+              className="w-32 sm:w-44 rounded-lg bg-[#0A0D12]/72 border border-[rgba(232,238,246,0.08)] px-2.5 py-1.5 pointer-events-auto backdrop-blur-sm"
               style={{ opacity: hudConfig.leaderboard.opacity }}
             >
               <button
@@ -583,31 +554,37 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onClick={() => setShowLeaderboard((prev) => !prev)}
                 className="w-full flex items-center justify-between text-left gap-1 cursor-pointer"
               >
-                <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-[#F5A623] flex items-center gap-1 truncate">
-                  <Trophy className="w-3 h-3 shrink-0" />
-                  <span>{screenDim.isPortrait && !showLeaderboard ? 'RANKS' : 'TOP SNAKES'}</span>
+                <span className="text-xs font-medium text-[#99A4B3] flex items-center gap-1.5 truncate">
+                  <Trophy className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+                  <span>{screenDim.isPortrait && !showLeaderboard ? 'Ranks' : 'Top snakes'}</span>
                 </span>
-                <span className="text-[#98A3B3] shrink-0">
-                  {showLeaderboard ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                <span className="text-[#6B7687] shrink-0">
+                  {showLeaderboard ? (
+                    <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  )}
                 </span>
               </button>
 
               {showLeaderboard && (
-                <div className="space-y-0.5 mt-1.5 border-t border-[#28313E] pt-1">
+                <div className="space-y-0.5 mt-1.5 pt-1.5 border-t border-[rgba(232,238,246,0.08)]">
                   {leaderboard.slice(0, 4).map((entry, idx) => (
                     <div
                       key={entry.id || `${entry.name}-${entry.rank || idx}-${entry.isPlayer ? 'player' : 'bot'}`}
-                      className={`flex items-center justify-between text-[10px] px-1.5 py-0.5 rounded ${
+                      className={`flex items-center justify-between text-[11px] px-1 py-0.5 rounded ${
                         entry.isPlayer
-                          ? 'bg-[#F5A623]/15 text-[#F5A623] font-bold border border-[#F5A623]/35'
-                          : 'text-[#D1D7E0]'
+                          ? 'bg-[rgba(232,163,42,0.14)] text-[#E8A32A] font-medium'
+                          : 'text-[#99A4B3]'
                       }`}
                     >
-                      <span className="truncate flex items-center gap-1 min-w-0">
-                        <span className="font-num text-[#667385] w-3 shrink-0">{entry.rank}.</span>
-                        <span className="truncate">{entry.name}</span>
+                      <span className="truncate flex items-center gap-1.5 min-w-0">
+                        <span className="font-num text-[#6B7687] w-3 shrink-0">{entry.rank}</span>
+                        <span className={`truncate ${entry.isPlayer ? 'text-[#EEF2F7]' : ''}`}>
+                          {entry.name}
+                        </span>
                       </span>
-                      <span className="font-num font-bold ml-1.5 shrink-0">{entry.score}</span>
+                      <span className="font-num ml-1.5 shrink-0">{entry.score}</span>
                     </div>
                   ))}
                 </div>
@@ -633,7 +610,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       </div>
 
       {/* ============================================================== */}
-      {/* BOTTOM-LEFT: Fixed Joystick + Single Non-Overlapping EmoteBar  */}
+      {/* BOTTOM-LEFT: Emote Trigger + Fixed Movement Joystick           */}
       {/* ============================================================== */}
       <div
         id="hud-anchor-bottom-left"
@@ -660,39 +637,82 @@ export const GameHud: React.FC<GameHudProps> = ({
       </div>
 
       {/* ============================================================== */}
-      {/* BOTTOM-RIGHT: Scale-Aware Ability + Boost + Aim Pad Cluster    */}
+      {/* BOTTOM-RIGHT: Weapon Readout + Ability + Boost + Aim Pad       */}
       {/* ============================================================== */}
       <div
         id="hud-anchor-bottom-right"
-        className="absolute bottom-0 right-0 flex items-end pointer-events-none z-30"
+        className="absolute bottom-0 right-0 flex flex-col items-end gap-2 pointer-events-none z-30"
         style={{
-          gap: rightControlsGap,
           paddingBottom: 'max(10px, env(safe-area-inset-bottom, 10px))',
           paddingRight: 'max(10px, env(safe-area-inset-right, 10px))',
         }}
       >
-        {hudConfig.abilityBtn?.visible !== false && (
-          <AbilityButton
-            player={player}
-            onTrigger={onAbility || (() => {})}
-            scale={effAbilityScale}
-            opacity={hudConfig.abilityBtn?.opacity ?? 0.95}
-          />
+        {/* Slim Combat-Sightline Weapon & Ammo Strip right above Aim Controls */}
+        {currentWeaponCfg && player && hudConfig.weaponGauge.visible && (
+          <div
+            id="hud-anchor-mid-left-weapon"
+            className="ob-hud-plate pointer-events-auto flex items-center gap-2.5 border-[rgba(232,163,42,0.34)]"
+            style={{
+              padding: `${Math.round(5 * effWeaponScale)}px ${Math.round(10 * effWeaponScale)}px`,
+              opacity: hudConfig.weaponGauge.opacity,
+            }}
+          >
+            <WeaponArtwork weapon={player.weapon!} size={Math.round(20 * effWeaponScale)} />
+            <span
+              className="font-medium text-[#EEF2F7] leading-none"
+              style={{ fontSize: Math.max(11, Math.round(12 * effWeaponScale)) }}
+            >
+              {currentWeaponCfg.name}
+            </span>
+            <div className="flex items-center gap-0.5">
+              {Array.from({ length: Math.min(currentWeaponCfg.ammo, 6) }).map((_, idx) => {
+                const threshold = (idx + 1) * (currentWeaponCfg.ammo / Math.min(currentWeaponCfg.ammo, 6));
+                const filled = player.ammo >= threshold;
+                return (
+                  <div
+                    key={idx}
+                    className="h-1.5 rounded-[1px]"
+                    style={{
+                      width: Math.round(7 * effWeaponScale),
+                      backgroundColor: filled ? '#E8A32A' : 'rgba(232, 238, 246, 0.14)',
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <span
+              className="font-num font-medium text-[#E8A32A] leading-none"
+              style={{ fontSize: Math.max(11, Math.round(12 * effWeaponScale)) }}
+            >
+              {player.ammo}/{currentWeaponCfg.ammo}
+            </span>
+          </div>
         )}
 
-        <FireControl
-          weapon={player?.weapon || null}
-          ammo={player?.ammo || 0}
-          targetLocked={!!player?.targetLockedSnakeId}
-          onAim={onAim || (() => {})}
-          onFire={onFire}
-          onBoostStart={onBoostStart}
-          onBoostEnd={onBoostEnd}
-          padScale={effFireScale}
-          padOpacity={hudConfig.firePad.opacity}
-          boostScale={effBoostScale}
-          boostOpacity={hudConfig.boostBtn.opacity}
-        />
+        <div className="flex items-end" style={{ gap: rightControlsGap }}>
+          {hudConfig.abilityBtn?.visible !== false && (
+            <AbilityButton
+              player={player}
+              onTrigger={onAbility || (() => {})}
+              scale={effAbilityScale}
+              opacity={hudConfig.abilityBtn?.opacity ?? 0.95}
+            />
+          )}
+
+          <FireControl
+            weapon={player?.weapon || null}
+            ammo={player?.ammo || 0}
+            targetLocked={!!player?.targetLockedSnakeId}
+            onAim={onAim || (() => {})}
+            onFire={onFire}
+            onBoostStart={onBoostStart}
+            onBoostEnd={onBoostEnd}
+            padScale={effFireScale}
+            padOpacity={hudConfig.firePad.opacity}
+            boostScale={effBoostScale}
+            boostOpacity={hudConfig.boostBtn.opacity}
+          />
+        </div>
       </div>
 
       {/* HUD Layout Customizer Modal */}

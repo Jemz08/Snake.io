@@ -11,9 +11,8 @@ interface AbilityButtonProps {
 }
 
 /**
- * Scale-accurate Ability Trigger Button (Ordnance Bay style).
- * Computes real pixel dimensions from `scale` instead of CSS transform scaling,
- * preventing overlap with Boost & Aim controls at every scale setting (60%-150%).
+ * Scale-accurate Active Ability Trigger.
+ * Displays the true 3D head portrait for all 16 classes (including Phantom).
  */
 export const AbilityButton: React.FC<AbilityButtonProps> = ({
   player,
@@ -32,12 +31,12 @@ export const AbilityButton: React.FC<AbilityButtonProps> = ({
   const cdRatio = !isReady ? Math.min(1, cooldownTimer / abilityDef.activeCooldown) : 0;
 
   const s = Math.max(0.6, Math.min(1.5, scale));
-  const btnSize = Math.round(54 * s);
+  const btnSize = Math.round(52 * s);
   const avatarSize = Math.round(30 * s);
-  const labelMaxW = Math.max(66, Math.round(78 * s));
-  const labelFontSize = Math.max(9, Math.round(10 * s));
+  const labelMaxW = Math.max(68, Math.round(80 * s));
+  const labelFontSize = Math.max(10, Math.round(11 * s));
 
-  const avatarId = archetype === 'blackhole' || archetype === 'phantom' ? 'void' : archetype;
+  const avatarId = archetype === 'blackhole' ? 'void' : archetype;
 
   const handlePointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
@@ -57,45 +56,45 @@ export const AbilityButton: React.FC<AbilityButtonProps> = ({
   return (
     <div
       className="flex flex-col items-center pointer-events-auto select-none shrink-0"
-      style={{ opacity, gap: Math.max(4, Math.round(5 * s)) }}
+      style={{ opacity, gap: 4 }}
     >
-      {/* Status Pill */}
+      {/* Status readout */}
       <div
-        className={`px-2 py-0.5 rounded-md font-num font-bold uppercase tracking-wider border leading-none whitespace-nowrap ${
+        className={`px-2 py-0.5 rounded font-num font-medium border leading-none whitespace-nowrap ${
           isActive
-            ? 'bg-[#F5A623] border-[#FFCA66] text-[#0B0F13]'
+            ? 'bg-[#E8A32A] border-[rgba(255,224,150,0.6)] text-[#0A0D12]'
             : isReady
-            ? 'bg-[#0B0F13]/90 border-[#F5A623]/60 text-[#F5A623]'
-            : 'bg-[#0B0F13]/80 border-[#28313E] text-[#98A3B3]'
+            ? 'bg-[#0A0D12]/86 border-[rgba(232,163,42,0.5)] text-[#E8A32A]'
+            : 'bg-[#0A0D12]/78 border-[rgba(232,238,246,0.08)] text-[#99A4B3]'
         }`}
         style={{ fontSize: labelFontSize }}
       >
         {isActive
           ? `${activeTimer.toFixed(1)}s`
           : isReady
-          ? 'READY'
+          ? 'Ready'
           : `${cooldownTimer.toFixed(1)}s`}
       </div>
 
-      {/* Tactile Ability Trigger */}
+      {/* Chamfered Ability Trigger */}
       <button
         id="btn-active-ability"
         type="button"
         onPointerDown={handlePointerDown}
         disabled={!isReady && !isActive}
         aria-label={`Activate ${abilityDef.activeName}`}
-        className={`relative rounded-xl flex items-center justify-center border-2 overflow-hidden transition-transform duration-100 ${
+        className={`relative chamfer-sm flex items-center justify-center border overflow-hidden transition-transform duration-100 backdrop-blur-sm ${
           isActive
-            ? 'bg-[#F5A623]/25 border-[#F5A623]'
+            ? 'bg-[rgba(232,163,42,0.22)] border-[#E8A32A]'
             : isReady
-            ? 'bg-[#141921]/92 border-[#F5A623]/80 active:scale-95 cursor-pointer'
-            : 'bg-[#0E1218]/85 border-[#28313E] cursor-not-allowed opacity-75'
-        } backdrop-blur-sm shadow-lg`}
+            ? 'bg-[#11161E]/88 border-[rgba(232,163,42,0.65)] active:scale-95 cursor-pointer'
+            : 'bg-[#0A0D12]/80 border-[rgba(232,238,246,0.10)] cursor-not-allowed opacity-75'
+        }`}
         style={{ width: btnSize, height: btnSize }}
       >
         {!isReady && (
           <div
-            className="absolute inset-0 bg-[#0B0F13]/82 pointer-events-none"
+            className="absolute inset-0 bg-[#0A0D12]/82 pointer-events-none"
             style={{
               clipPath: `polygon(50% 50%, 50% 0%, ${
                 cdRatio > 0.125 ? '100% 0%,' : ''
@@ -113,15 +112,13 @@ export const AbilityButton: React.FC<AbilityButtonProps> = ({
             avatarId={avatarId}
             size={avatarSize}
             showBorder={false}
-            showBadge={false}
-            showGlow={false}
-            rounded="xl"
+            rounded="md"
           />
         </div>
 
         {!isReady && (
           <span
-            className="absolute inset-0 z-20 flex items-center justify-center font-num font-bold text-[#F1F3F5] bg-[#0B0F13]/45"
+            className="absolute inset-0 z-20 flex items-center justify-center font-num font-medium text-[#EEF2F7] bg-[#0A0D12]/48"
             style={{ fontSize: Math.max(12, Math.round(14 * s)) }}
           >
             {Math.ceil(cooldownTimer)}
@@ -129,13 +126,13 @@ export const AbilityButton: React.FC<AbilityButtonProps> = ({
         )}
       </button>
 
-      {/* Crisp Ability Name Label */}
+      {/* Sentence-case ability name */}
       <span
-        className="font-display font-bold uppercase tracking-wider text-center truncate leading-tight"
+        className="font-medium text-center truncate leading-tight"
         style={{
           maxWidth: labelMaxW,
           fontSize: labelFontSize,
-          color: isReady || isActive ? '#F1F3F5' : '#98A3B3',
+          color: isReady || isActive ? '#EEF2F7' : '#99A4B3',
         }}
       >
         {abilityDef.activeName}

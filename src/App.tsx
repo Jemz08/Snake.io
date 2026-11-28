@@ -17,7 +17,6 @@ import { SKINS } from './utils/skins';
 import { normalizeDeathEffectId } from './utils/deathEffects';
 import { startLobbyMusic, stopLobbyMusic, playRetroGameOverSound } from './utils/audio';
 import { calculateMatchXp } from './utils/progression';
-import { Smartphone } from 'lucide-react';
 
 const STORAGE_KEY = 'snake2_armed_profile_v2';
 
@@ -29,7 +28,7 @@ const DEFAULT_PROFILE: PlayerProfile = {
   selectedSkinId: 'angel-seraph',
   unlockedSkinIds: ['angel-seraph', 'devil-infernal', 'blackhole-void', 'robot-titan', 'cyber-viper'],
   selectedAvatarId: 'angel',
-  unlockedAvatarIds: ['angel', 'devil', 'void', 'robot', 'dragon', 'cyber', 'phoenix', 'frost', 'venom', 'storm', 'vampire', 'chrono', 'ninja', 'crystal', 'alien'],
+  unlockedAvatarIds: ['angel', 'devil', 'void', 'robot', 'dragon', 'cyber', 'phoenix', 'frost', 'venom', 'storm', 'phantom', 'vampire', 'chrono', 'ninja', 'crystal', 'alien'],
   selectedDeathEffectId: 'retro-pixel-kaboom',
   unlockedDeathEffectIds: ['retro-pixel-kaboom'],
   selectedTrailId: 'matrix',
@@ -305,7 +304,7 @@ export default function App() {
   return (
     <div
       id="app-root"
-      className="fixed inset-0 w-full h-full h-[100dvh] w-[100dvw] overflow-hidden bg-[#0B0F13] font-body text-[#F1F3F5] select-none"
+      className="fixed inset-0 w-full h-full h-[100dvh] w-[100dvw] overflow-hidden bg-[#0A0D12] font-body text-[#EEF2F7] select-none"
     >
       {/* Main Screens */}
       {screen === 'lobby' && (

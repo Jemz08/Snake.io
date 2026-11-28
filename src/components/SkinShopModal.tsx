@@ -46,22 +46,22 @@ interface SkinShopModalProps {
 }
 
 const ARCHETYPE_TRAITS: Record<string, { role: string; combat: string }> = {
-  phoenix: { role: 'Burst Survivor', combat: 'Fire trail burns chasers · 1x explosive rebirth' },
-  frost: { role: 'Crowd Control', combat: 'Ice trail slows enemies · Shots stack freeze' },
-  venom: { role: 'Damage Over Time', combat: 'Toxic trail · Shots inflict corrosion' },
-  storm: { role: 'Chain Assault', combat: 'Arc lightning shots · Boost shocks nearby snakes' },
+  phoenix: { role: 'Burst survivor', combat: 'Fire trail burns chasers · 1x explosive rebirth' },
+  frost: { role: 'Crowd control', combat: 'Ice trail slows enemies · Shots stack freeze' },
+  venom: { role: 'Damage over time', combat: 'Toxic trail · Shots inflict corrosion' },
+  storm: { role: 'Chain assault', combat: 'Arc lightning shots · Boost shocks nearby snakes' },
   phantom: { role: 'Infiltrator', combat: 'Phase-shift passes cleanly through obstacles' },
-  vampire: { role: 'Drain Tank', combat: 'Restores HP on eliminations' },
-  chrono: { role: 'Temporal Warden', combat: 'Time-slow distortion field around head' },
-  ninja: { role: 'Melee Assassin', combat: 'Dash-slash melee strike · Smoke escape' },
+  vampire: { role: 'Drain tank', combat: 'Restores HP on eliminations' },
+  chrono: { role: 'Temporal warden', combat: 'Time-slow distortion field around head' },
+  ninja: { role: 'Melee assassin', combat: 'Dash-slash melee strike · Smoke escape' },
   crystal: { role: 'Juggernaut', combat: '-30% incoming damage · Reflects stray shots' },
-  alien: { role: 'Shield Breaker', combat: 'Acid burst melts enemy energy shields' },
+  alien: { role: 'Shield breaker', combat: 'Acid burst melts enemy energy shields' },
   angel: { role: 'Guardian', combat: 'Deflection shield · Out-of-combat HP regen' },
   devil: { role: 'Berserker', combat: 'Damage scales per kill · Hellfire ring burst' },
   blackhole: { role: 'Singularity', combat: 'Gravitational vortex pulls pickups & rivals' },
-  robot: { role: 'Heavy Titan', combat: 'Overclock +75% fire rate · Auto-repair pulses' },
-  dragon: { role: 'Armored Wyrm', combat: 'Scale armor mitigation · Flame breath cone' },
-  cyber: { role: 'Tactical Recon', combat: 'Decoy projection · High turn agility' },
+  robot: { role: 'Heavy titan', combat: 'Overclock +75% fire rate · Auto-repair pulses' },
+  dragon: { role: 'Armored wyrm', combat: 'Scale armor mitigation · Flame breath cone' },
+  cyber: { role: 'Tactical recon', combat: 'Decoy projection · High turn agility' },
 };
 
 const ARCHETYPE_FILTERS = [
@@ -76,13 +76,18 @@ const ARCHETYPE_FILTERS = [
   { id: 'frost', label: 'Frost', avatarId: 'frost' },
   { id: 'venom', label: 'Venom', avatarId: 'venom' },
   { id: 'storm', label: 'Storm', avatarId: 'storm' },
-  { id: 'phantom', label: 'Phantom', avatarId: 'void' },
+  { id: 'phantom', label: 'Phantom', avatarId: 'phantom' },
   { id: 'vampire', label: 'Vampire', avatarId: 'vampire' },
   { id: 'chrono', label: 'Chrono', avatarId: 'chrono' },
   { id: 'ninja', label: 'Ninja', avatarId: 'ninja' },
   { id: 'crystal', label: 'Crystal', avatarId: 'crystal' },
   { id: 'alien', label: 'Alien', avatarId: 'alien' },
 ];
+
+function getAvatarIdForArchetype(archetype?: string): string {
+  if (!archetype) return 'cyber';
+  return archetype === 'blackhole' ? 'void' : archetype;
+}
 
 export const SkinShopModal: React.FC<SkinShopModalProps> = ({
   isOpen,
@@ -111,6 +116,13 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setInspectingSkinId(selectedSkinId);
+      setInspectingEffectId(selectedDeathEffectId);
+    }
+  }, [isOpen, selectedSkinId, selectedDeathEffectId]);
 
   if (!isOpen) return null;
 
@@ -153,8 +165,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
     <ModalShell
       id="skin-shop-modal"
       title="Armory"
-      subtitle="Chassis skins, elimination effects, and arena callouts"
-      icon={<ShoppingBag className="w-5 h-5" />}
+      icon={<ShoppingBag className="w-4 h-4" strokeWidth={1.75} />}
       maxWidthClass="max-w-5xl"
       onClose={onClose}
       headerRight={
@@ -166,33 +177,38 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 playRetroButtonClick();
                 onOpenCrate();
               }}
-              className="hidden sm:inline-flex ob-btn ob-btn-secondary !min-h-[36px] !px-3 text-xs border-[#F5A623]/45 text-[#F5A623]"
+              className="hidden sm:inline-flex ob-btn ob-btn-secondary !h-8 !px-3 text-xs"
             >
-              <Package className="w-3.5 h-3.5 shrink-0" />
+              <Package className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
               <span>Crates ($1,000)</span>
             </button>
           )}
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#141921] border border-[#F5A623]/40 font-num text-xs sm:text-sm font-bold text-[#F5A623]">
-            <Coins className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-[#19202B] border border-[rgba(232,238,246,0.08)] font-num text-xs font-medium text-[#E8A32A]">
+            <Coins className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             <span>${coins.toLocaleString()}</span>
           </div>
         </div>
       }
     >
       {/* Unified Tab Bar */}
-      <div className="flex items-center gap-2 px-4 sm:px-5 py-2.5 border-b border-[#28313E] bg-[#0F1319] ob-scroll-x shrink-0">
+      <div className="flex items-center gap-1.5 px-4 sm:px-5 py-2 border-b border-[rgba(232,238,246,0.08)] bg-[#0E1219] ob-scroll-x shrink-0">
         <button
           type="button"
           onClick={() => {
             playRetroButtonClick();
             setActiveTab('skins');
           }}
-          className={`ob-btn !min-h-[36px] !px-3.5 text-xs shrink-0 ${
-            activeTab === 'skins' ? 'ob-btn-primary' : 'ob-btn-ghost'
+          className={`h-8 px-3 rounded-md text-xs font-medium inline-flex items-center gap-2 shrink-0 transition-colors cursor-pointer ${
+            activeTab === 'skins'
+              ? 'bg-[#19202B] text-[#EEF2F7] border border-[rgba(232,238,246,0.16)]'
+              : 'text-[#99A4B3] border border-transparent hover:text-[#EEF2F7]'
           }`}
         >
-          <Shield className="w-3.5 h-3.5 shrink-0" />
-          <span>Chassis ({unlockedSkinIds.length}/{SKINS.length})</span>
+          <Shield className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+          <span>Chassis</span>
+          <span className="font-num text-[11px] text-[#6B7687]">
+            {unlockedSkinIds.length}/{SKINS.length}
+          </span>
         </button>
 
         <button
@@ -201,12 +217,17 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
             playRetroButtonClick();
             setActiveTab('death-effects');
           }}
-          className={`ob-btn !min-h-[36px] !px-3.5 text-xs shrink-0 ${
-            activeTab === 'death-effects' ? 'ob-btn-primary' : 'ob-btn-ghost'
+          className={`h-8 px-3 rounded-md text-xs font-medium inline-flex items-center gap-2 shrink-0 transition-colors cursor-pointer ${
+            activeTab === 'death-effects'
+              ? 'bg-[#19202B] text-[#EEF2F7] border border-[rgba(232,238,246,0.16)]'
+              : 'text-[#99A4B3] border border-transparent hover:text-[#EEF2F7]'
           }`}
         >
-          <Flame className="w-3.5 h-3.5 shrink-0" />
-          <span>Effects ({unlockedDeathEffectIds.length}/{DEATH_EFFECTS.length})</span>
+          <Flame className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+          <span>Effects</span>
+          <span className="font-num text-[11px] text-[#6B7687]">
+            {unlockedDeathEffectIds.length}/{DEATH_EFFECTS.length}
+          </span>
         </button>
 
         <button
@@ -216,12 +237,15 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
             playRetroButtonClick();
             setActiveTab('taunts');
           }}
-          className={`ob-btn !min-h-[36px] !px-3.5 text-xs shrink-0 ${
-            activeTab === 'taunts' ? 'ob-btn-primary' : 'ob-btn-ghost'
+          className={`h-8 px-3 rounded-md text-xs font-medium inline-flex items-center gap-2 shrink-0 transition-colors cursor-pointer ${
+            activeTab === 'taunts'
+              ? 'bg-[#19202B] text-[#EEF2F7] border border-[rgba(232,238,246,0.16)]'
+              : 'text-[#99A4B3] border border-transparent hover:text-[#EEF2F7]'
           }`}
         >
-          <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-          <span>Taunts ({EMOTES.length})</span>
+          <MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+          <span>Taunts</span>
+          <span className="font-num text-[11px] text-[#6B7687]">{EMOTES.length}</span>
         </button>
 
         {onOpenCrate && (
@@ -231,9 +255,9 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
               playRetroButtonClick();
               onOpenCrate();
             }}
-            className="sm:hidden ob-btn ob-btn-secondary !min-h-[36px] !px-3 text-xs border-[#F5A623]/45 text-[#F5A623] ml-auto shrink-0"
+            className="sm:hidden ob-btn ob-btn-secondary !h-8 !px-3 text-xs ml-auto shrink-0"
           >
-            <Package className="w-3.5 h-3.5 shrink-0" />
+            <Package className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
             <span>Crates</span>
           </button>
         )}
@@ -243,10 +267,10 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
       {activeTab === 'skins' && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {/* Filters Bar */}
-          <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-[#222A36] bg-[#0F1319]/60 space-y-2 shrink-0">
+          <div className="px-4 sm:px-5 py-2.5 border-b border-[rgba(232,238,246,0.08)] bg-[#0A0D12]/60 space-y-2 shrink-0">
             <div className="flex items-center gap-1.5 ob-scroll-x">
-              <span className="font-num text-[10px] font-bold uppercase text-[#98A3B3] shrink-0 mr-1">
-                CLASS
+              <span className="text-[11px] font-medium text-[#6B7687] shrink-0 mr-1">
+                Class
               </span>
               {ARCHETYPE_FILTERS.map((f) => {
                 const active = archetypeFilter === f.id;
@@ -258,10 +282,10 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                       playRetroButtonClick();
                       setArchetypeFilter(f.id);
                     }}
-                    className={`h-8 px-2.5 rounded-lg border font-display text-xs font-bold uppercase tracking-wide whitespace-nowrap flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+                    className={`h-8 px-2.5 rounded-md border text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#F5A623] text-[#0B0F13] border-[#FFCA66]'
-                        : 'bg-[#141921] text-[#98A3B3] border-[#28313E] hover:text-[#F1F3F5]'
+                        ? 'bg-[#19202B] text-[#EEF2F7] border-[#E8A32A]/60'
+                        : 'bg-[#11161E] text-[#99A4B3] border-[rgba(232,238,246,0.08)] hover:text-[#EEF2F7]'
                     }`}
                   >
                     {f.avatarId ? (
@@ -281,11 +305,11 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 ob-scroll-x">
-              <span className="font-num text-[10px] font-bold uppercase text-[#98A3B3] shrink-0 mr-1">
-                TIER
+              <span className="text-[11px] font-medium text-[#6B7687] shrink-0 mr-1">
+                Tier
               </span>
               {[
-                { id: 'all', label: 'All Tiers', color: '#F5A623' },
+                { id: 'all', label: 'All tiers', color: '#E8A32A' },
                 { id: 'common', label: 'Common', color: RARITY_CONFIG.common.color },
                 { id: 'uncommon', label: 'Uncommon', color: RARITY_CONFIG.uncommon.color },
                 { id: 'epic', label: 'Epic', color: RARITY_CONFIG.epic.color },
@@ -302,14 +326,20 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                       playRetroButtonClick();
                       setRarityFilter(r.id);
                     }}
-                    className={`h-7 px-2.5 rounded-md border font-num text-[11px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    className={`h-7 px-2.5 rounded-md border text-xs font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#1B222C] text-[#F1F3F5]'
-                        : 'bg-[#0E1218] text-[#98A3B3] border-[#222A36] hover:text-[#F1F3F5]'
+                        ? 'bg-[#19202B] text-[#EEF2F7]'
+                        : 'bg-[#0E1219] text-[#99A4B3] border-[rgba(232,238,246,0.08)] hover:text-[#EEF2F7]'
                     }`}
-                    style={active ? { borderColor: r.color, color: r.color } : undefined}
+                    style={active ? { borderColor: `${r.color}88` } : undefined}
                   >
-                    {r.label}
+                    {r.id !== 'all' && (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: r.color }}
+                      />
+                    )}
+                    <span>{r.label}</span>
                   </button>
                 );
               })}
@@ -335,105 +365,122 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                       playRetroButtonClick();
                       setInspectingSkinId(skin.id);
                     }}
-                    className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-2 transition-colors min-w-0 cursor-pointer ${
+                    className={`relative p-3 pl-3.5 rounded-lg border text-left flex items-center gap-3 transition-colors min-w-0 cursor-pointer overflow-hidden ${
                       isCurrent
-                        ? 'bg-[#1B222C] border-[#F5A623]'
-                        : 'bg-[#141921] border-[#28313E] hover:border-[#3B4758]'
+                        ? 'bg-[#19202B] border-[#E8A32A]/75'
+                        : 'bg-[#11161E] border-[rgba(232,238,246,0.08)] hover:bg-[#19202B]/70 hover:border-[rgba(232,238,246,0.16)]'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2 min-w-0">
-                      <span
-                        className="font-display text-sm font-extrabold uppercase tracking-wide truncate flex-1 min-w-0"
-                        style={{ color: isCurrent ? '#F1F3F5' : rConfig.color }}
-                      >
-                        {skin.name}
-                      </span>
-                      {equipped ? (
-                        <span className="px-1.5 py-0.5 rounded bg-[#22C55E]/20 border border-[#22C55E]/45 text-[#22C55E] font-num text-[10px] font-bold shrink-0">
-                          ACTIVE
-                        </span>
-                      ) : unlocked ? (
-                        <span className="text-[#22C55E] font-num text-[10px] font-bold inline-flex items-center gap-0.5 shrink-0">
-                          <Check className="w-3 h-3" /> OWNED
-                        </span>
-                      ) : (
-                        <span className="text-[#F5A623] font-num text-[11px] font-bold inline-flex items-center gap-0.5 shrink-0">
-                          <Lock className="w-3 h-3" /> ${skin.price.toLocaleString()}
-                        </span>
-                      )}
+                    {/* Left 3px rarity bar */}
+                    <span
+                      className="absolute inset-y-0 left-0 w-[3px]"
+                      style={{ backgroundColor: rConfig.color }}
+                      aria-hidden="true"
+                    />
+
+                    {/* Real 3D Snake Head Portrait */}
+                    <div className="shrink-0">
+                      <SnakeAvatar
+                        avatarId={getAvatarIdForArchetype(skin.archetype)}
+                        size={42}
+                        showBorder={false}
+                        showBadge={false}
+                        showGlow={false}
+                        rounded="lg"
+                        className="bg-[#0A0D12] border border-[rgba(232,238,246,0.08)]"
+                      />
                     </div>
 
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0"
-                          style={{ backgroundColor: skin.primaryColor }}
-                        />
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0"
-                          style={{ backgroundColor: skin.secondaryColor }}
-                        />
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0"
-                          style={{ backgroundColor: skin.accentColor }}
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-1 min-w-0">
-                        <span
-                          className="font-num text-[10px] font-bold uppercase px-1.5 py-0.5 rounded truncate"
-                          style={{
-                            backgroundColor: `${rConfig.color}18`,
-                            color: rConfig.color,
-                          }}
-                        >
-                          {rConfig.label}
+                    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <span className="text-sm font-medium text-[#EEF2F7] truncate flex-1 min-w-0 leading-tight">
+                          {skin.name}
                         </span>
-                        {skin.crateExclusive && (
-                          <span className="font-num text-[9px] font-bold uppercase text-[#F5A623] shrink-0">
-                            CRATE
+                        {equipped ? (
+                          <span className="text-[11px] font-medium text-[#38B778] shrink-0">
+                            Active
+                          </span>
+                        ) : unlocked ? (
+                          <span className="text-[11px] font-medium text-[#99A4B3] inline-flex items-center gap-0.5 shrink-0">
+                            <Check className="w-3 h-3 text-[#38B778]" strokeWidth={2} />
+                            <span>Owned</span>
+                          </span>
+                        ) : (
+                          <span className="font-num text-xs font-medium text-[#E8A32A] inline-flex items-center gap-1 shrink-0">
+                            <Lock className="w-3 h-3 text-[#6B7687]" strokeWidth={1.75} />
+                            <span>${skin.price.toLocaleString()}</span>
                           </span>
                         )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-white/15 shrink-0"
+                            style={{ backgroundColor: skin.primaryColor }}
+                          />
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-white/15 shrink-0"
+                            style={{ backgroundColor: skin.secondaryColor }}
+                          />
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-white/15 shrink-0"
+                            style={{ backgroundColor: skin.accentColor }}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className="text-[11px] font-medium truncate"
+                            style={{ color: rConfig.color }}
+                          >
+                            {rConfig.label}
+                          </span>
+                          {skin.crateExclusive && (
+                            <span className="text-[10px] font-medium text-[#E8A32A] shrink-0">
+                              · Crate
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </button>
                 );
               })}
+
+              {filteredSkins.length === 0 && (
+                <div className="col-span-full py-12 text-center text-sm text-[#6B7687]">
+                  No chassis match the current filters.
+                </div>
+              )}
             </div>
 
             {/* Desktop Inspector */}
-            <div className="hidden md:flex md:col-span-5 flex-col justify-between ob-panel-inset p-4 gap-3 overflow-y-auto">
+            <div className="hidden md:flex md:col-span-5 flex-col justify-between ob-panel-inset p-4 gap-4 overflow-y-auto">
               <div className="space-y-3">
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3
-                      className="font-display text-lg font-extrabold uppercase tracking-wide leading-tight"
-                      style={{ color: inspectingSkinRarity.color }}
-                    >
+                    <h3 className="text-base font-semibold text-[#EEF2F7] leading-tight">
                       {inspectingSkin.name}
                     </h3>
                     <span
-                      className="px-2 py-0.5 rounded font-num text-[10px] font-bold uppercase border shrink-0"
-                      style={{
-                        backgroundColor: `${inspectingSkinRarity.color}18`,
-                        color: inspectingSkinRarity.color,
-                        borderColor: `${inspectingSkinRarity.color}50`,
-                      }}
+                      className="text-xs font-medium shrink-0"
+                      style={{ color: inspectingSkinRarity.color }}
                     >
                       {inspectingSkinRarity.label}
                     </span>
                   </div>
-                  <p className="text-xs text-[#98A3B3] mt-1 leading-relaxed">
+                  <p className="text-xs text-[#99A4B3] mt-1 leading-relaxed">
                     {inspectingSkin.description}
                   </p>
                 </div>
 
                 {ARCHETYPE_TRAITS[inspectingSkin.archetype || 'cyber'] && (
-                  <div className="p-2.5 rounded-lg bg-[#141921] border border-[#28313E]">
-                    <span className="font-num text-[10px] font-bold uppercase text-[#F5A623] block">
+                  <div className="p-3 rounded-lg bg-[#11161E] border border-[rgba(232,238,246,0.08)]">
+                    <span className="text-xs font-medium text-[#E8A32A] block">
                       {ARCHETYPE_TRAITS[inspectingSkin.archetype || 'cyber'].role}
                     </span>
-                    <span className="text-xs text-[#D1D7E0] mt-0.5 block">
+                    <span className="text-xs text-[#99A4B3] mt-0.5 block leading-relaxed">
                       {ARCHETYPE_TRAITS[inspectingSkin.archetype || 'cyber'].combat}
                     </span>
                   </div>
@@ -442,14 +489,14 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 <SnakePreviewCanvas skin={inspectingSkin} width={300} height={136} />
               </div>
 
-              <div className="pt-3 border-t border-[#222A36] space-y-2 shrink-0">
+              <div className="pt-3 border-t border-[rgba(232,238,246,0.08)] space-y-2 shrink-0">
                 {isSkinEquipped ? (
                   <button
                     disabled
-                    className="ob-btn ob-btn-ghost w-full !min-h-[42px] text-xs"
+                    className="ob-btn ob-btn-ghost w-full !h-10 text-sm"
                   >
-                    <Check className="w-4 h-4 text-[#22C55E]" />
-                    <span>Currently Equipped</span>
+                    <Check className="w-4 h-4 text-[#38B778]" strokeWidth={2} />
+                    <span>Equipped</span>
                   </button>
                 ) : isSkinUnlocked ? (
                   <button
@@ -459,9 +506,9 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                       playRetroButtonClick();
                       onSelectSkin(inspectingSkin.id);
                     }}
-                    className="ob-btn ob-btn-primary w-full !min-h-[42px] text-xs"
+                    className="ob-btn ob-btn-primary chamfer-sm w-full !h-10 text-sm"
                   >
-                    Equip Chassis
+                    Equip chassis
                   </button>
                 ) : (
                   <>
@@ -470,21 +517,21 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                       type="button"
                       disabled={!canAffordSkin}
                       onClick={() => onBuySkin(inspectingSkin)}
-                      className={`ob-btn w-full !min-h-[42px] text-xs ${
-                        canAffordSkin ? 'ob-btn-primary' : 'ob-btn-secondary'
+                      className={`ob-btn w-full !h-10 text-sm ${
+                        canAffordSkin ? 'ob-btn-primary chamfer-sm' : 'ob-btn-secondary'
                       }`}
                     >
-                      <Coins className="w-4 h-4 shrink-0" />
-                      <span>Unlock — ${inspectingSkin.price.toLocaleString()}</span>
+                      <Coins className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                      <span>Unlock for ${inspectingSkin.price.toLocaleString()}</span>
                     </button>
                     {onOpenCrate && (
                       <button
                         type="button"
                         onClick={onOpenCrate}
-                        className="ob-btn ob-btn-secondary w-full !min-h-[38px] text-xs text-[#F5A623] border-[#F5A623]/40"
+                        className="ob-btn ob-btn-secondary w-full !h-9 text-xs"
                       >
-                        <Package className="w-3.5 h-3.5 shrink-0" />
-                        <span>Roll Supply Crate ($1,000)</span>
+                        <Package className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                        <span>Open supply crate ($1,000)</span>
                       </button>
                     )}
                   </>
@@ -494,31 +541,33 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
           </div>
 
           {/* Mobile Sticky Action Bar */}
-          <div className="md:hidden px-4 py-2.5 border-t border-[#28313E] bg-[#0F1319] flex items-center justify-between gap-3 shrink-0">
+          <div className="md:hidden px-4 py-2.5 border-t border-[rgba(232,238,246,0.08)] bg-[#0E1219] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <span
-                className="w-8 h-8 rounded-lg border-2 shrink-0"
-                style={{
-                  backgroundColor: inspectingSkin.primaryColor,
-                  borderColor: inspectingSkin.accentColor,
-                }}
+              <SnakeAvatar
+                avatarId={getAvatarIdForArchetype(inspectingSkin.archetype)}
+                size={36}
+                showBorder={false}
+                showBadge={false}
+                showGlow={false}
+                rounded="lg"
+                className="bg-[#0A0D12] border border-[rgba(232,238,246,0.08)] shrink-0"
               />
               <div className="min-w-0">
-                <span
-                  className="font-display text-sm font-extrabold uppercase block truncate leading-tight"
-                  style={{ color: inspectingSkinRarity.color }}
-                >
+                <span className="text-sm font-medium text-[#EEF2F7] block truncate leading-tight">
                   {inspectingSkin.name}
                 </span>
-                <span className="font-num text-[10px] text-[#98A3B3] uppercase block">
-                  {inspectingSkin.archetype}
+                <span
+                  className="text-xs font-medium block truncate"
+                  style={{ color: inspectingSkinRarity.color }}
+                >
+                  {inspectingSkinRarity.label}
                 </span>
               </div>
             </div>
 
             <div className="shrink-0">
               {isSkinEquipped ? (
-                <span className="px-3 py-1.5 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#22C55E] font-display text-xs font-extrabold uppercase">
+                <span className="px-3 py-1.5 rounded-md bg-[#38B778]/12 border border-[#38B778]/35 text-[#38B778] text-xs font-medium">
                   Active
                 </span>
               ) : isSkinUnlocked ? (
@@ -528,7 +577,7 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                     playRetroButtonClick();
                     onSelectSkin(inspectingSkin.id);
                   }}
-                  className="ob-btn ob-btn-primary !min-h-[38px] !px-4 text-xs"
+                  className="ob-btn ob-btn-primary chamfer-sm !h-9 !px-4 text-xs"
                 >
                   Equip
                 </button>
@@ -537,12 +586,12 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   type="button"
                   disabled={!canAffordSkin}
                   onClick={() => onBuySkin(inspectingSkin)}
-                  className={`ob-btn !min-h-[38px] !px-3.5 text-xs ${
-                    canAffordSkin ? 'ob-btn-primary' : 'ob-btn-secondary'
+                  className={`ob-btn !h-9 !px-3.5 text-xs ${
+                    canAffordSkin ? 'ob-btn-primary chamfer-sm' : 'ob-btn-secondary'
                   }`}
                 >
-                  <Coins className="w-3.5 h-3.5 shrink-0" />
-                  <span>${inspectingSkin.price.toLocaleString()}</span>
+                  <Coins className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                  <span className="font-num">${inspectingSkin.price.toLocaleString()}</span>
                 </button>
               )}
             </div>
@@ -569,26 +618,31 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                       playRetroButtonClick();
                       setInspectingEffectId(effect.id);
                     }}
-                    className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-2 transition-colors min-w-0 cursor-pointer ${
+                    className={`relative p-3 pl-3.5 rounded-lg border text-left flex flex-col justify-between gap-2 transition-colors min-w-0 cursor-pointer overflow-hidden ${
                       isCurrent
-                        ? 'bg-[#1B222C] border-[#F5A623]'
-                        : 'bg-[#141921] border-[#28313E] hover:border-[#3B4758]'
+                        ? 'bg-[#19202B] border-[#E8A32A]/75'
+                        : 'bg-[#11161E] border-[rgba(232,238,246,0.08)] hover:bg-[#19202B]/70 hover:border-[rgba(232,238,246,0.16)]'
                     }`}
                   >
+                    <span
+                      className="absolute inset-y-0 left-0 w-[3px]"
+                      style={{ backgroundColor: effect.primaryColor }}
+                      aria-hidden="true"
+                    />
                     <div className="flex items-start justify-between gap-2 min-w-0">
-                      <span className="font-display text-sm font-extrabold uppercase text-[#F1F3F5] truncate">
+                      <span className="text-sm font-medium text-[#EEF2F7] truncate">
                         {effect.name}
                       </span>
                       {equipped ? (
-                        <span className="px-1.5 py-0.5 rounded bg-[#22C55E]/20 border border-[#22C55E]/45 text-[#22C55E] font-num text-[10px] font-bold shrink-0">
-                          ACTIVE
+                        <span className="text-[11px] font-medium text-[#38B778] shrink-0">
+                          Active
                         </span>
                       ) : unlocked ? (
-                        <span className="text-[#22C55E] font-num text-[10px] font-bold shrink-0">
-                          OWNED
+                        <span className="text-[11px] font-medium text-[#99A4B3] shrink-0">
+                          Owned
                         </span>
                       ) : (
-                        <span className="text-[#F5A623] font-num text-[11px] font-bold shrink-0">
+                        <span className="font-num text-xs font-medium text-[#E8A32A] shrink-0">
                           ${effect.price}
                         </span>
                       )}
@@ -597,15 +651,15 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         <span
-                          className="w-3.5 h-3.5 rounded-full border border-white/20"
+                          className="w-2.5 h-2.5 rounded-full border border-white/15"
                           style={{ backgroundColor: effect.primaryColor }}
                         />
                         <span
-                          className="w-3.5 h-3.5 rounded-full border border-white/20"
+                          className="w-2.5 h-2.5 rounded-full border border-white/15"
                           style={{ backgroundColor: effect.secondaryColor }}
                         />
                       </div>
-                      <span className="font-num text-[10px] uppercase text-[#98A3B3]">
+                      <span className="text-[11px] text-[#6B7687] truncate">
                         {effect.badge}
                       </span>
                     </div>
@@ -614,16 +668,18 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
               })}
             </div>
 
-            <div className="hidden md:flex md:col-span-5 flex-col justify-between ob-panel-inset p-4 gap-3">
+            <div className="hidden md:flex md:col-span-5 flex-col justify-between ob-panel-inset p-4 gap-4">
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-display text-lg font-extrabold uppercase text-[#F1F3F5]">
+                    <h3 className="text-base font-semibold text-[#EEF2F7]">
                       {inspectingEffect.name}
                     </h3>
-                    <p className="text-xs text-[#98A3B3] mt-0.5">{inspectingEffect.description}</p>
+                    <p className="text-xs text-[#99A4B3] mt-1 leading-relaxed">
+                      {inspectingEffect.description}
+                    </p>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-[#141921] border border-[#28313E] font-num text-[10px] font-bold uppercase text-[#F5A623] shrink-0">
+                  <span className="px-2 py-0.5 rounded bg-[#11161E] border border-[rgba(232,238,246,0.08)] text-[11px] font-medium text-[#99A4B3] shrink-0">
                     {inspectingEffect.badge}
                   </span>
                 </div>
@@ -633,21 +689,21 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#222A36]">
+              <div className="pt-3 border-t border-[rgba(232,238,246,0.08)]">
                 {isEffectEquipped ? (
-                  <button disabled className="ob-btn ob-btn-ghost w-full !min-h-[42px] text-xs">
-                    <Check className="w-4 h-4 text-[#22C55E]" />
-                    <span>Currently Equipped</span>
+                  <button disabled className="ob-btn ob-btn-ghost w-full !h-10 text-sm">
+                    <Check className="w-4 h-4 text-[#38B778]" strokeWidth={2} />
+                    <span>Equipped</span>
                   </button>
                 ) : isEffectUnlocked ? (
                   <button
                     id="btn-equip-death-effect"
                     type="button"
                     onClick={() => onSelectDeathEffect(inspectingEffect.id)}
-                    className="ob-btn ob-btn-primary w-full !min-h-[42px] text-xs"
+                    className="ob-btn ob-btn-primary chamfer-sm w-full !h-10 text-sm"
                   >
-                    <Zap className="w-4 h-4 shrink-0" />
-                    <span>Equip Effect</span>
+                    <Zap className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    <span>Equip effect</span>
                   </button>
                 ) : (
                   <button
@@ -655,12 +711,12 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                     type="button"
                     disabled={!canAffordEffect}
                     onClick={() => onBuyDeathEffect(inspectingEffect)}
-                    className={`ob-btn w-full !min-h-[42px] text-xs ${
-                      canAffordEffect ? 'ob-btn-primary' : 'ob-btn-secondary'
+                    className={`ob-btn w-full !h-10 text-sm ${
+                      canAffordEffect ? 'ob-btn-primary chamfer-sm' : 'ob-btn-secondary'
                     }`}
                   >
-                    <Coins className="w-4 h-4 shrink-0" />
-                    <span>Unlock — ${inspectingEffect.price}</span>
+                    <Coins className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    <span>Unlock for ${inspectingEffect.price}</span>
                   </button>
                 )}
               </div>
@@ -668,25 +724,25 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
           </div>
 
           {/* Mobile Sticky Bar */}
-          <div className="md:hidden px-4 py-2.5 border-t border-[#28313E] bg-[#0F1319] flex items-center justify-between gap-3 shrink-0">
+          <div className="md:hidden px-4 py-2.5 border-t border-[rgba(232,238,246,0.08)] bg-[#0E1219] flex items-center justify-between gap-3 shrink-0">
             <div className="min-w-0">
-              <span className="font-display text-sm font-extrabold uppercase text-[#F1F3F5] block truncate">
+              <span className="text-sm font-medium text-[#EEF2F7] block truncate">
                 {inspectingEffect.name}
               </span>
-              <span className="font-num text-[10px] text-[#98A3B3] uppercase">
+              <span className="text-xs text-[#6B7687] block truncate">
                 {inspectingEffect.badge}
               </span>
             </div>
             <div className="shrink-0">
               {isEffectEquipped ? (
-                <span className="px-3 py-1.5 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#22C55E] font-display text-xs font-extrabold uppercase">
+                <span className="px-3 py-1.5 rounded-md bg-[#38B778]/12 border border-[#38B778]/35 text-[#38B778] text-xs font-medium">
                   Active
                 </span>
               ) : isEffectUnlocked ? (
                 <button
                   type="button"
                   onClick={() => onSelectDeathEffect(inspectingEffect.id)}
-                  className="ob-btn ob-btn-primary !min-h-[38px] !px-4 text-xs"
+                  className="ob-btn ob-btn-primary chamfer-sm !h-9 !px-4 text-xs"
                 >
                   Equip
                 </button>
@@ -695,11 +751,11 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   type="button"
                   disabled={!canAffordEffect}
                   onClick={() => onBuyDeathEffect(inspectingEffect)}
-                  className={`ob-btn !min-h-[38px] !px-3.5 text-xs ${
-                    canAffordEffect ? 'ob-btn-primary' : 'ob-btn-secondary'
+                  className={`ob-btn !h-9 !px-3.5 text-xs ${
+                    canAffordEffect ? 'ob-btn-primary chamfer-sm' : 'ob-btn-secondary'
                   }`}
                 >
-                  ${inspectingEffect.price}
+                  <span className="font-num">${inspectingEffect.price}</span>
                 </button>
               )}
             </div>
@@ -712,15 +768,15 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
         <div className="flex-1 min-h-0 flex flex-col p-4 sm:p-5 gap-3 overflow-hidden">
           <div className="ob-panel-inset px-4 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="min-w-0">
-              <span className="font-display text-sm font-extrabold uppercase text-[#F1F3F5] block">
-                Arena Radio Callouts
+              <span className="text-sm font-medium text-[#EEF2F7] block">
+                Arena callouts
               </span>
-              <span className="text-xs text-[#98A3B3]">
-                Trigger live during battle via the Taunts bar or keys 1–6
+              <span className="text-xs text-[#99A4B3]">
+                Trigger in battle from the HUD bar or keys 1–6
               </span>
             </div>
             {testedEmote && (
-              <span className="px-2.5 py-1 rounded-md bg-[#F5A623]/15 border border-[#F5A623]/55 font-display text-xs font-extrabold uppercase text-[#F5A623]">
+              <span className="px-2.5 py-1 rounded-md bg-[#19202B] border border-[#E8A32A]/45 text-xs font-medium text-[#E8A32A]">
                 {getEmoteById(testedEmote).label}
               </span>
             )}
@@ -733,32 +789,33 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                 <div
                   key={emote.id}
                   onClick={() => handleTestTaunt(emote.id)}
-                  className={`p-3.5 rounded-xl border flex flex-col justify-between gap-3 cursor-pointer transition-colors ${
+                  className={`relative p-3.5 rounded-lg border flex flex-col justify-between gap-3 cursor-pointer transition-colors overflow-hidden ${
                     isEquipped
-                      ? 'border-[#F5A623] bg-[#1D1810]'
-                      : 'border-[#28313E] bg-[#141921] hover:border-[#3B4758]'
+                      ? 'border-[#E8A32A]/70 bg-[#19202B]'
+                      : 'border-[rgba(232,238,246,0.08)] bg-[#11161E] hover:border-[rgba(232,238,246,0.16)]'
                   }`}
                 >
+                  {isEquipped && (
+                    <span className="absolute inset-y-0 left-0 w-0.5 bg-[#E8A32A]" aria-hidden="true" />
+                  )}
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-sm font-extrabold uppercase text-[#F1F3F5] truncate">
+                    <span className="text-sm font-medium text-[#EEF2F7] truncate">
                       {emote.label}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#0B0F13] border border-[#28313E] font-num text-[10px] font-bold text-[#98A3B3] shrink-0">
-                      [{idx + 1}]
-                    </span>
+                    <span className="ui-keycap shrink-0">{idx + 1}</span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#222A36]">
+                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[rgba(232,238,246,0.08)]">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleTestTaunt(emote.id);
                       }}
-                      className="ob-btn ob-btn-ghost !min-h-[32px] !px-2.5 text-[11px]"
+                      className="ob-btn ob-btn-ghost !h-8 !px-2.5 text-xs"
                     >
-                      <Volume2 className="w-3.5 h-3.5 text-[#F5A623]" />
-                      <span>Test</span>
+                      <Volume2 className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
+                      <span>Preview</span>
                     </button>
 
                     <button
@@ -768,18 +825,18 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                         handleTestTaunt(emote.id);
                         onSelectEmote?.(emote.id);
                       }}
-                      className={`ob-btn !min-h-[32px] !px-3 text-[11px] ${
+                      className={`ob-btn !h-8 !px-3 text-xs ${
                         isEquipped ? 'ob-btn-primary' : 'ob-btn-secondary'
                       }`}
                     >
                       {isEquipped ? (
                         <>
-                          <Check className="w-3.5 h-3.5" />
+                          <Check className="w-3.5 h-3.5" strokeWidth={2} />
                           <span>Primary</span>
                         </>
                       ) : (
                         <>
-                          <Radio className="w-3.5 h-3.5" />
+                          <Radio className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
                           <span>Equip</span>
                         </>
                       )}

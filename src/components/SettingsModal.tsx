@@ -6,7 +6,6 @@ import {
   Zap,
   Shield,
   Crosshair,
-  Package,
   BookOpen,
   User,
   Check,
@@ -60,15 +59,15 @@ const SwitchToggle: React.FC<{ checked: boolean; onToggle: () => void; label: st
     aria-checked={checked}
     aria-label={label}
     onClick={onToggle}
-    className={`w-12 h-6 rounded-full transition-colors relative shrink-0 cursor-pointer border ${
+    className={`w-11 h-6 rounded-full transition-colors relative shrink-0 cursor-pointer border ${
       checked
-        ? 'bg-[#F5A623] border-[#FFCA66]'
-        : 'bg-[#1B222C] border-[#333F50]'
+        ? 'bg-[#E8A32A] border-[#F5B43D]/70'
+        : 'bg-[#19202B] border-[rgba(232,238,246,0.16)]'
     }`}
   >
     <span
       className={`block w-4 h-4 rounded-full transition-transform absolute top-[3px] left-[3px] ${
-        checked ? 'translate-x-6 bg-[#0B0F13]' : 'translate-x-0 bg-[#98A3B3]'
+        checked ? 'translate-x-5 bg-[#0A0D12]' : 'translate-x-0 bg-[#99A4B3]'
       }`}
     />
   </button>
@@ -145,23 +144,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     { id: 'performance' as const, label: 'Display', icon: Zap },
     { id: 'audio' as const, label: 'Audio', icon: Volume2 },
     { id: 'profile' as const, label: 'Pilot', icon: User },
-    { id: 'mechanics' as const, label: 'Field Guide', icon: BookOpen },
+    { id: 'mechanics' as const, label: 'Field guide', icon: BookOpen },
   ];
 
   return (
     <ModalShell
       title="Settings"
-      subtitle={`Display detected: ${fpsInfo.label}`}
-      icon={<Sliders className="w-5 h-5" />}
+      badge={fpsInfo.label}
+      icon={<Sliders className="w-4 h-4" strokeWidth={1.75} />}
       maxWidthClass="max-w-2xl"
       onClose={onClose}
       footer={
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-[#98A3B3] truncate">Changes save automatically.</span>
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="ob-btn ob-btn-primary !min-h-[36px] !px-5 text-xs shrink-0"
+            className="ob-btn ob-btn-primary chamfer-sm !h-9 !px-5 text-xs shrink-0"
           >
             Done
           </button>
@@ -169,7 +167,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       }
     >
       {/* Unified Tabs */}
-      <div className="flex items-center gap-2 px-4 sm:px-5 py-2.5 border-b border-[#28313E] bg-[#0F1319] ob-scroll-x shrink-0">
+      <div className="flex items-center gap-1.5 px-4 sm:px-5 py-2 border-b border-[rgba(232,238,246,0.08)] bg-[#0E1219] ob-scroll-x shrink-0">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
@@ -181,11 +179,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 playRetroButtonClick();
                 setActiveTab(t.id);
               }}
-              className={`ob-btn !min-h-[36px] !px-3.5 text-xs shrink-0 ${
-                active ? 'ob-btn-primary' : 'ob-btn-ghost'
+              className={`h-8 px-3 rounded-md text-xs font-medium inline-flex items-center gap-2 shrink-0 transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#19202B] text-[#EEF2F7] border border-[rgba(232,238,246,0.16)]'
+                  : 'text-[#99A4B3] border border-transparent hover:text-[#EEF2F7]'
               }`}
             >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>{t.label}</span>
             </button>
           );
@@ -198,21 +198,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {activeTab === 'performance' && (
           <div className="space-y-4">
             <div className="ob-panel-inset p-3.5 flex items-start gap-3">
-              <Cpu className="w-4 h-4 text-[#F5A623] shrink-0 mt-0.5" />
-              <div className="text-xs leading-relaxed text-[#98A3B3]">
-                <strong className="text-[#F1F3F5] block mb-0.5">High-Refresh Display Support</strong>
-                Hardware refresh detected:{' '}
-                <span className="font-num font-bold text-[#F5A623]">{fpsInfo.label}</span>.
+              <Cpu className="w-4 h-4 text-[#99A4B3] shrink-0 mt-0.5" strokeWidth={1.75} />
+              <div className="text-xs leading-relaxed text-[#99A4B3]">
+                <span className="text-[#EEF2F7] font-medium block mb-0.5">
+                  High-refresh display
+                </span>
+                Detected refresh rate:{' '}
+                <span className="font-num font-medium text-[#E8A32A]">{fpsInfo.label}</span>
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#98A3B3]">
-                  Target Frame Rate
+                <span className="text-xs font-medium text-[#99A4B3]">
+                  Target frame rate
                 </span>
-                <span className="font-num text-xs font-bold text-[#F5A623]">
-                  {settings.targetFps === 'unlimited' ? 'UNLOCKED' : `${settings.targetFps} FPS`}
+                <span className="font-num text-xs font-medium text-[#E8A32A]">
+                  {settings.targetFps === 'unlimited' ? 'Unlocked' : `${settings.targetFps} FPS`}
                 </span>
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
@@ -228,19 +230,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }}
                       className={`py-2.5 px-2 rounded-lg border text-center transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-[#F5A623] border-[#FFCA66] text-[#0B0F13]'
-                          : 'bg-[#141921] border-[#28313E] text-[#F1F3F5] hover:border-[#3B4758]'
+                          ? 'bg-[#E8A32A] border-[#F5B43D] text-[#0A0D12]'
+                          : 'bg-[#11161E] border-[rgba(232,238,246,0.08)] text-[#EEF2F7] hover:bg-[#19202B]'
                       }`}
                     >
-                      <span className="font-num text-sm font-bold block leading-none">
-                        {fps === 'unlimited' ? 'MAX' : fps}
+                      <span className="font-num text-sm font-medium block leading-none">
+                        {fps === 'unlimited' ? 'Max' : fps}
                       </span>
                       <span
-                        className={`font-num text-[10px] block mt-1 ${
-                          isSelected ? 'text-[#0B0F13]/80' : 'text-[#98A3B3]'
+                        className={`font-num text-[11px] block mt-1 ${
+                          isSelected ? 'text-[#0A0D12]/75' : 'text-[#6B7687]'
                         }`}
                       >
-                        {fps === 'unlimited' ? 'OPEN' : 'FPS'}
+                        {fps === 'unlimited' ? 'Open' : 'FPS'}
                       </span>
                     </button>
                   );
@@ -250,11 +252,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <div className="ob-panel-inset p-3.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <span className="font-semibold text-sm text-[#F1F3F5] block">
-                  High-FPS Thermal Saver
+                <span className="font-medium text-sm text-[#EEF2F7] block">
+                  Thermal saver
                 </span>
-                <span className="text-xs text-[#98A3B3] block mt-0.5">
-                  Caps canvas scale to 1.25× DPR for steady 120Hz play without thermal throttling.
+                <span className="text-xs text-[#99A4B3] block mt-0.5">
+                  Caps canvas scale at 1.25× DPR for steady 120Hz sessions.
                 </span>
               </div>
               <SwitchToggle
@@ -262,23 +264,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onToggle={() =>
                   onUpdateSettings({ highPerformanceMode: !settings.highPerformanceMode })
                 }
-                label="Toggle High-FPS Thermal Saver"
+                label="Toggle thermal saver"
               />
             </div>
 
             <div className="ob-panel-inset p-3.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <span className="font-semibold text-sm text-[#F1F3F5] block">
-                  Explosion Screen Shake
+                <span className="font-medium text-sm text-[#EEF2F7] block">
+                  Explosion screen shake
                 </span>
-                <span className="text-xs text-[#98A3B3] block mt-0.5">
-                  Camera recoil feedback on grenades and heavy artillery hits.
+                <span className="text-xs text-[#99A4B3] block mt-0.5">
+                  Camera recoil on grenades and heavy artillery hits.
                 </span>
               </div>
               <SwitchToggle
                 checked={settings.screenShake}
                 onToggle={() => onUpdateSettings({ screenShake: !settings.screenShake })}
-                label="Toggle Screen Shake"
+                label="Toggle screen shake"
               />
             </div>
           </div>
@@ -289,33 +291,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="space-y-3.5">
             <div className="ob-panel-inset p-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-[#141921] border border-[#28313E] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-md bg-[#11161E] border border-[rgba(232,238,246,0.08)] flex items-center justify-center shrink-0">
                   {settings.soundMuted ? (
-                    <VolumeX className="w-4 h-4 text-[#E5484D]" />
+                    <VolumeX className="w-4 h-4 text-[#E04F54]" strokeWidth={1.75} />
                   ) : (
-                    <Volume2 className="w-4 h-4 text-[#F5A623]" />
+                    <Volume2 className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
                   )}
                 </div>
                 <div className="min-w-0">
-                  <span className="font-semibold text-sm text-[#F1F3F5] block">Mute All Audio</span>
-                  <span className="text-xs text-[#98A3B3] block">
-                    Silences weapons, music, and UI cues
+                  <span className="font-medium text-sm text-[#EEF2F7] block">Mute all audio</span>
+                  <span className="text-xs text-[#99A4B3] block">
+                    Silences weapons, music, and interface cues
                   </span>
                 </div>
               </div>
               <SwitchToggle
                 checked={settings.soundMuted}
                 onToggle={() => onUpdateSettings({ soundMuted: !settings.soundMuted })}
-                label="Mute All Audio"
+                label="Mute all audio"
               />
             </div>
 
             <div className="ob-panel-inset p-3.5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-display text-xs font-extrabold uppercase text-[#98A3B3]">
-                  Master Volume
+                <span className="text-xs font-medium text-[#99A4B3]">
+                  Master volume
                 </span>
-                <span className="font-num text-xs font-bold text-[#F5A623]">
+                <span className="font-num text-xs font-medium text-[#EEF2F7]">
                   {settings.masterVolume}%
                 </span>
               </div>
@@ -333,10 +335,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="ob-panel-inset p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Music className="w-4 h-4 text-[#F5A623] shrink-0" />
+                  <Music className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0">
-                    <span className="font-semibold text-sm text-[#F1F3F5] block">Lobby Music</span>
-                    <span className="text-xs text-[#98A3B3] block">Synth soundtrack in hangar</span>
+                    <span className="font-medium text-sm text-[#EEF2F7] block">Lobby music</span>
+                    <span className="text-xs text-[#99A4B3] block">Synth track in hangar</span>
                   </div>
                 </div>
                 <SwitchToggle
@@ -347,16 +349,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     if (newMuted) stopLobbyMusic(0.2);
                     else startLobbyMusic();
                   }}
-                  label="Toggle Lobby Music"
+                  label="Toggle lobby music"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-display text-xs font-bold uppercase text-[#98A3B3]">
-                    Music Volume
+                  <span className="text-xs font-medium text-[#99A4B3]">
+                    Music volume
                   </span>
-                  <span className="font-num text-xs font-bold text-[#F5A623]">
+                  <span className="font-num text-xs font-medium text-[#EEF2F7]">
                     {settings.musicVolume ?? 70}%
                   </span>
                 </div>
@@ -378,20 +380,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     if (isLobbyMusicPlaying()) stopLobbyMusic(0.2);
                     else startLobbyMusic();
                   }}
-                  className="ob-btn ob-btn-secondary !min-h-[34px] !px-3 text-xs"
+                  className="ob-btn ob-btn-secondary !h-8 !px-3 text-xs"
                 >
-                  <Music className="w-3.5 h-3.5 text-[#F5A623]" />
-                  <span>{isLobbyMusicPlaying() ? 'Pause Music' : 'Play Music'}</span>
+                  <Music className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
+                  <span>{isLobbyMusicPlaying() ? 'Pause music' : 'Play music'}</span>
                 </button>
               </div>
             </div>
 
             <div className="ob-panel-inset p-3.5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-display text-xs font-extrabold uppercase text-[#98A3B3]">
-                  Weapons &amp; SFX Volume
+                <span className="text-xs font-medium text-[#99A4B3]">
+                  Weapons &amp; SFX volume
                 </span>
-                <span className="font-num text-xs font-bold text-[#F5A623]">
+                <span className="font-num text-xs font-medium text-[#EEF2F7]">
                   {settings.sfxVolume}%
                 </span>
               </div>
@@ -409,17 +411,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="ob-panel-inset p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="font-semibold text-sm text-[#F1F3F5] block">
-                    Arcade Retro SFX Mode
+                  <span className="font-medium text-sm text-[#EEF2F7] block">
+                    Retro arcade SFX
                   </span>
-                  <span className="text-xs text-[#98A3B3] block">
-                    8-bit chimes for pickups, blasters, powerups, and crate ticks
+                  <span className="text-xs text-[#99A4B3] block">
+                    Chiptune audio for pickups, blasters, powerups, and crate ticks
                   </span>
                 </div>
                 <SwitchToggle
                   checked={settings.retroSfxMode}
                   onToggle={() => onUpdateSettings({ retroSfxMode: !settings.retroSfxMode })}
-                  label="Toggle Arcade Retro SFX"
+                  label="Toggle retro arcade SFX"
                 />
               </div>
 
@@ -427,33 +429,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={playRetroCoinSound}
-                  className="ob-btn ob-btn-secondary !min-h-[34px] !px-2 text-xs"
+                  className="ob-btn ob-btn-secondary !h-8 !px-2 text-xs"
                 >
-                  <Coins className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <Coins className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
                   <span>Coin</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => playRetroLaserSound('ar')}
-                  className="ob-btn ob-btn-secondary !min-h-[34px] !px-2 text-xs"
+                  className="ob-btn ob-btn-secondary !h-8 !px-2 text-xs"
                 >
-                  <Zap className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <Zap className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
                   <span>Laser</span>
                 </button>
                 <button
                   type="button"
                   onClick={playRetroPowerupSound}
-                  className="ob-btn ob-btn-secondary !min-h-[34px] !px-2 text-xs"
+                  className="ob-btn ob-btn-secondary !h-8 !px-2 text-xs"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
                   <span>Powerup</span>
                 </button>
                 <button
                   type="button"
                   onClick={playRetroVictoryFanfare}
-                  className="ob-btn ob-btn-secondary !min-h-[34px] !px-2 text-xs"
+                  className="ob-btn ob-btn-secondary !h-8 !px-2 text-xs"
                 >
-                  <Trophy className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <Trophy className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
                   <span>Victory</span>
                 </button>
               </div>
@@ -467,20 +469,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="ob-panel-inset p-4 flex flex-col sm:flex-row items-center gap-4">
               <SnakeAvatar
                 avatarId={currentAvatarId}
-                size={76}
+                size={72}
                 showGlow={false}
                 showBadge={false}
                 rounded="xl"
-                className="border border-[#3B4758] shrink-0"
+                className="bg-[#0A0D12] border border-[rgba(232,238,246,0.12)] shrink-0"
               />
 
               <div className="flex-1 min-w-0 w-full space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-num text-[10px] font-bold uppercase text-[#98A3B3] block">
-                      Active Portrait
+                    <span className="text-[11px] text-[#6B7687] block">
+                      Active portrait
                     </span>
-                    <span className="font-display text-lg font-extrabold uppercase text-[#F1F3F5]">
+                    <span className="text-base font-semibold text-[#EEF2F7]">
                       {activeAvatarDef.name}
                     </span>
                   </div>
@@ -489,10 +491,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <button
                       type="button"
                       onClick={handleSyncWithEquippedSkin}
-                      className="ob-btn ob-btn-secondary !min-h-[34px] !px-3 text-xs"
+                      className="ob-btn ob-btn-secondary !h-8 !px-3 text-xs"
                     >
-                      <RotateCw className="w-3.5 h-3.5 text-[#F5A623]" />
-                      <span>Match Chassis</span>
+                      <RotateCw className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
+                      <span>Match chassis</span>
                     </button>
                   )}
                 </div>
@@ -503,51 +505,58 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={localName}
                     onChange={(e) => setLocalName(e.target.value.slice(0, 16))}
                     placeholder="Enter callsign"
-                    className="flex-1 min-w-[160px] bg-[#141921] border border-[#333F50] focus:border-[#F5A623] rounded-lg px-3 py-2 text-sm font-semibold text-[#F1F3F5] outline-none"
+                    className="flex-1 min-w-[160px] h-9 bg-[#11161E] border border-[rgba(232,238,246,0.14)] focus:border-[#E8A32A] rounded-md px-3 text-sm font-medium text-[#EEF2F7] outline-none"
                   />
                   <button
                     type="submit"
-                    className="ob-btn ob-btn-primary !min-h-[40px] !px-4 text-xs shrink-0"
+                    className="ob-btn ob-btn-primary chamfer-sm !h-9 !px-4 text-xs shrink-0"
                   >
-                    {nameSaved ? <Check className="w-4 h-4" /> : null}
-                    <span>{nameSaved ? 'Saved' : 'Save Callsign'}</span>
+                    {nameSaved ? <Check className="w-3.5 h-3.5" strokeWidth={2} /> : null}
+                    <span>{nameSaved ? 'Saved' : 'Save callsign'}</span>
                   </button>
                 </form>
               </div>
             </div>
 
             {avatarSavedFeedback && (
-              <div className="px-3.5 py-2 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#22C55E] text-xs font-semibold flex items-center gap-2">
-                <Check className="w-4 h-4 shrink-0" />
+              <div className="px-3.5 py-2 rounded-lg bg-[#38B778]/12 border border-[#38B778]/35 text-[#38B778] text-xs font-medium flex items-center gap-2">
+                <Check className="w-4 h-4 shrink-0" strokeWidth={2} />
                 <span>Equipped {avatarSavedFeedback} as your pilot portrait.</span>
               </div>
             )}
 
             <div className="ob-panel-inset p-3.5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#222A36]">
-                <span className="font-display text-sm font-extrabold uppercase text-[#F1F3F5]">
-                  Pilot Portraits ({filteredAvatars.length}/15)
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[rgba(232,238,246,0.08)]">
+                <span className="text-sm font-medium text-[#EEF2F7]">
+                  Pilot portraits{' '}
+                  <span className="font-num text-xs text-[#6B7687]">
+                    ({filteredAvatars.length}/{SNAKE_AVATARS.length})
+                  </span>
                 </span>
 
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setAvatarView('portrait')}
-                    className={`ob-btn !min-h-[32px] !px-2.5 text-xs ${
-                      avatarView === 'portrait' ? 'ob-btn-primary' : 'ob-btn-ghost'
+                    className={`h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      avatarView === 'portrait'
+                        ? 'bg-[#19202B] text-[#EEF2F7] border border-[rgba(232,238,246,0.16)]'
+                        : 'text-[#99A4B3] border border-transparent hover:text-[#EEF2F7]'
                     }`}
                   >
-                    <User className="w-3.5 h-3.5" />
+                    <User className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Portraits</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setAvatarView('card')}
-                    className={`ob-btn !min-h-[32px] !px-2.5 text-xs ${
-                      avatarView === 'card' ? 'ob-btn-primary' : 'ob-btn-ghost'
+                    className={`h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      avatarView === 'card'
+                        ? 'bg-[#19202B] text-[#EEF2F7] border border-[rgba(232,238,246,0.16)]'
+                        : 'text-[#99A4B3] border border-transparent hover:text-[#EEF2F7]'
                     }`}
                   >
-                    <Layers className="w-3.5 h-3.5" />
+                    <Layers className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Cards</span>
                   </button>
                 </div>
@@ -567,10 +576,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     key={cat.id}
                     type="button"
                     onClick={() => setAvatarCategory(cat.id)}
-                    className={`h-7 px-2.5 rounded-md border font-num text-[11px] font-bold uppercase shrink-0 cursor-pointer transition-colors ${
+                    className={`h-7 px-2.5 rounded-md border text-xs font-medium shrink-0 cursor-pointer transition-colors ${
                       avatarCategory === cat.id
-                        ? 'bg-[#F5A623]/15 border-[#F5A623] text-[#F5A623]'
-                        : 'bg-[#141921] border-[#28313E] text-[#98A3B3]'
+                        ? 'bg-[#19202B] border-[#E8A32A]/60 text-[#EEF2F7]'
+                        : 'bg-[#11161E] border-[rgba(232,238,246,0.08)] text-[#99A4B3] hover:text-[#EEF2F7]'
                     }`}
                   >
                     {cat.label}
@@ -579,7 +588,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {avatarView === 'portrait' ? (
-                <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 gap-2.5">
                   {filteredAvatars.map((av) => {
                     const isEquipped = currentAvatarId === av.id;
                     return (
@@ -587,25 +596,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         key={av.id}
                         type="button"
                         onClick={() => handleSelectAvatar(av)}
-                        className={`p-2.5 rounded-xl border flex flex-col items-center gap-1.5 transition-colors cursor-pointer ${
+                        className={`relative p-2.5 rounded-lg border flex flex-col items-center gap-1.5 transition-colors cursor-pointer overflow-hidden ${
                           isEquipped
-                            ? 'bg-[#1D1810] border-[#F5A623]'
-                            : 'bg-[#141921] border-[#28313E] hover:border-[#3B4758]'
+                            ? 'bg-[#19202B] border-[#E8A32A]/75'
+                            : 'bg-[#11161E] border-[rgba(232,238,246,0.08)] hover:border-[rgba(232,238,246,0.16)]'
                         }`}
                       >
+                        {isEquipped && (
+                          <span className="absolute inset-x-0 top-0 h-0.5 bg-[#E8A32A]" aria-hidden="true" />
+                        )}
                         <SnakeAvatar
                           avatarId={av.id}
                           size={52}
+                          showBorder={false}
                           showGlow={false}
                           showBadge={false}
-                          rounded="xl"
+                          rounded="lg"
+                          className="bg-[#0A0D12]"
                         />
-                        <span className="font-display text-xs font-bold uppercase text-[#F1F3F5] truncate w-full text-center">
+                        <span className="text-xs font-medium text-[#EEF2F7] truncate w-full text-center">
                           {av.name.replace('²', '')}
                         </span>
                         <span
-                          className={`font-num text-[10px] font-bold uppercase ${
-                            isEquipped ? 'text-[#F5A623]' : 'text-[#98A3B3]'
+                          className={`text-[11px] font-medium ${
+                            isEquipped ? 'text-[#E8A32A]' : 'text-[#6B7687]'
                           }`}
                         >
                           {isEquipped ? 'Active' : 'Select'}
@@ -615,15 +629,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                   {filteredAvatars.map((av) => {
                     const isEquipped = currentAvatarId === av.id;
                     return (
                       <div
                         key={av.id}
                         onClick={() => handleSelectAvatar(av)}
-                        className={`relative rounded-xl overflow-hidden cursor-pointer border-2 ${
-                          isEquipped ? 'border-[#F5A623]' : 'border-transparent'
+                        className={`relative rounded-lg overflow-hidden cursor-pointer border ${
+                          isEquipped
+                            ? 'border-[#E8A32A]'
+                            : 'border-[rgba(232,238,246,0.08)] hover:border-[rgba(232,238,246,0.18)]'
                         }`}
                       >
                         <SnakeAvatar
@@ -643,27 +659,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* TAB 4: FIELD GUIDE */}
         {activeTab === 'mechanics' && (
-          <div className="space-y-3 text-xs leading-relaxed text-[#98A3B3]">
+          <div className="space-y-3 text-xs leading-relaxed text-[#99A4B3]">
             <div className="ob-panel-inset p-3.5 space-y-1.5">
-              <h3 className="font-display text-sm font-extrabold uppercase text-[#F1F3F5] flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-[#F5A623]" />
-                <span>Controls &amp; Movement</span>
+              <h3 className="text-sm font-medium text-[#EEF2F7] flex items-center gap-2">
+                <Smartphone className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
+                <span>Controls &amp; movement</span>
               </h3>
               <p>
-                <strong className="text-[#F1F3F5]">Steer:</strong> Drag anywhere on the left half of
-                the screen (Floating Joystick) or steer with the cursor on desktop.
+                <span className="text-[#EEF2F7] font-medium">Steer:</span> Drag anywhere on the left
+                half of the screen (floating joystick) or aim with the cursor on desktop.
               </p>
               <p>
-                <strong className="text-[#F1F3F5]">Boost:</strong> Hold Boost (or Shift) to surge
-                forward. Hold and drag Aim &amp; Fire to lock targets; press E or F to trigger your
-                chassis ability.
+                <span className="text-[#EEF2F7] font-medium">Boost &amp; fire:</span> Hold Boost (or
+                Shift) to sprint. Hold and drag Aim &amp; Fire to lock targets; press E or F for your
+                class ability.
               </p>
             </div>
 
             <div className="ob-panel-inset p-3.5 space-y-2.5">
-              <h3 className="font-display text-sm font-extrabold uppercase text-[#F1F3F5] flex items-center gap-2">
-                <Crosshair className="w-4 h-4 text-[#F5A623]" />
-                <span>Weapon Classes</span>
+              <h3 className="text-sm font-medium text-[#EEF2F7] flex items-center gap-2">
+                <Crosshair className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
+                <span>Weapon classes</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(['grenade', 'pistol', 'ar', 'sniper'] as const).map((wKey) => {
@@ -671,19 +687,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   return (
                     <div
                       key={wKey}
-                      className="p-2.5 rounded-lg bg-[#141921] border border-[#28313E] flex items-start gap-2.5"
+                      className="p-2.5 rounded-lg bg-[#11161E] border border-[rgba(232,238,246,0.08)] flex items-start gap-2.5"
                     >
                       <WeaponArtwork weapon={wKey} size={32} />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-display text-sm font-extrabold uppercase text-[#F1F3F5]">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-[#EEF2F7]">
                             {w.name}
                           </span>
-                          <span className="font-num text-[10px] font-bold text-[#F5A623]">
+                          <span className="font-num text-[11px] font-medium text-[#E8A32A]">
                             {w.damage} DMG
                           </span>
                         </div>
-                        <span className="text-[11px] text-[#98A3B3] block mt-0.5">
+                        <span className="text-xs text-[#6B7687] block mt-0.5">
                           ×{w.ammo} ammo · {w.badge.toLowerCase()}
                         </span>
                       </div>
@@ -694,14 +710,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             <div className="ob-panel-inset p-3.5 space-y-1.5">
-              <h3 className="font-display text-sm font-extrabold uppercase text-[#F1F3F5] flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#F5A623]" />
-                <span>Bunkers, Shields &amp; Economy</span>
+              <h3 className="text-sm font-medium text-[#EEF2F7] flex items-center gap-2">
+                <Shield className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
+                <span>Bunkers, shields &amp; economy</span>
               </h3>
               <p>
                 Shield cells add +100 HP barrier absorption. Arena bunkers block incoming rifle and
-                sniper rounds. Eliminations award cash bounties usable in the Armory and Supply
-                Crates ($1,000 per drop with automatic duplicate cashback).
+                sniper rounds. Eliminations award cash bounties for the Armory and Supply Crates
+                ($1,000 per drop with duplicate cashback).
               </p>
             </div>
           </div>

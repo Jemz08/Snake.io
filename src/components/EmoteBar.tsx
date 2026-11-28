@@ -56,12 +56,12 @@ export const EmoteBar: React.FC<EmoteBarProps> = ({ onTriggerEmote, disabled }) 
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {/* Expanded Taunts Drawer — safely constrained to viewport width */}
+      {/* Expanded Callouts Drawer */}
       {isOpen && (
-        <div className="mb-2 p-2 rounded-xl bg-[#0D1117]/95 border border-[#3B4758] shadow-2xl backdrop-blur-md grid grid-cols-2 xs:grid-cols-3 gap-1.5 w-[min(320px,calc(100vw-24px))]">
+        <div className="mb-2 p-2 rounded-lg bg-[#11161E]/95 border border-[rgba(232,238,246,0.14)] backdrop-blur-md grid grid-cols-2 xs:grid-cols-3 gap-1.5 w-[min(320px,calc(100vw-24px))] ui-modal-dialog">
           {EMOTES.map((emote, idx) => {
             const isBroadcasting = activeEmoteId === emote.id;
-            const cleanText = emote.label || emote.badgeText.replace(/^[^\w\s]+/, '').trim();
+            const cleanText = emote.label || emote.badgeText;
 
             return (
               <button
@@ -69,18 +69,14 @@ export const EmoteBar: React.FC<EmoteBarProps> = ({ onTriggerEmote, disabled }) 
                 type="button"
                 onClick={(e) => handleEmote(emote.id, e)}
                 disabled={cooldown}
-                className={`flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border text-left transition-colors active:scale-95 cursor-pointer min-w-0 ${
+                className={`flex items-center justify-between gap-2 px-2.5 h-9 rounded-md border text-left transition-colors active:scale-95 cursor-pointer min-w-0 ${
                   isBroadcasting
-                    ? 'border-[#F5A623] bg-[#F5A623]/20 text-[#F5A623]'
-                    : 'border-[#28313E] bg-[#141921] hover:border-[#3B4758] text-[#F1F3F5]'
-                } ${cooldown ? 'opacity-55 cursor-not-allowed' : ''}`}
+                    ? 'border-[rgba(232,163,42,0.5)] bg-[rgba(232,163,42,0.14)] text-[#E8A32A]'
+                    : 'border-[rgba(232,238,246,0.08)] bg-[#0A0D12]/80 hover:border-[rgba(232,238,246,0.2)] text-[#EEF2F7]'
+                } ${cooldown ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
-                <span className="font-display text-xs font-bold uppercase tracking-wide truncate">
-                  {cleanText}
-                </span>
-                <span className="font-num text-[10px] text-[#98A3B3] shrink-0">
-                  [{idx + 1}]
-                </span>
+                <span className="text-xs font-medium truncate">{cleanText}</span>
+                <span className="ui-keycap shrink-0">{idx + 1}</span>
               </button>
             );
           })}
@@ -94,15 +90,15 @@ export const EmoteBar: React.FC<EmoteBarProps> = ({ onTriggerEmote, disabled }) 
           id="btn-quick-taunt"
           onClick={(e) => handleEmote(EMOTES[0].id, e)}
           disabled={cooldown}
-          className={`h-9 px-2.5 rounded-lg border font-display font-bold text-xs uppercase tracking-wide flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer ${
+          className={`h-9 px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer ${
             activeEmoteId === EMOTES[0].id
-              ? 'bg-[#F5A623] text-[#0B0F13] border-[#FFCA66]'
-              : 'ob-hud-plate text-[#F1F3F5] hover:border-[#F5A623]/60'
+              ? 'bg-[#E8A32A] text-[#0A0D12] border-[rgba(255,224,150,0.6)]'
+              : 'ob-hud-plate text-[#EEF2F7] hover:border-[rgba(232,238,246,0.22)]'
           } ${cooldown ? 'opacity-50 cursor-not-allowed' : ''}`}
-          title="Quick Broadcast Taunt [1]"
-          aria-label="Quick Broadcast Taunt"
+          title="Quick broadcast [1]"
+          aria-label="Quick broadcast"
         >
-          <Radio className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
+          <Radio className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
           <span className="hidden xs:inline">{EMOTES[0].label}</span>
         </button>
 
@@ -114,20 +110,20 @@ export const EmoteBar: React.FC<EmoteBarProps> = ({ onTriggerEmote, disabled }) 
             playRetroButtonClick();
             setIsOpen((prev) => !prev);
           }}
-          className={`h-9 px-2.5 rounded-lg border font-display font-bold text-xs uppercase tracking-wide flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer ${
+          className={`h-9 px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer ${
             isOpen
-              ? 'bg-[#F5A623] text-[#0B0F13] border-[#FFCA66]'
-              : 'ob-hud-plate text-[#98A3B3] hover:text-[#F1F3F5] hover:border-[#3B4758]'
+              ? 'bg-[#19202B] text-[#EEF2F7] border-[rgba(232,163,42,0.5)]'
+              : 'ob-hud-plate text-[#99A4B3] hover:text-[#EEF2F7] hover:border-[rgba(232,238,246,0.18)]'
           }`}
-          title="Taunts Drawer [1-6]"
+          title="Callouts drawer [1–6]"
           aria-expanded={isOpen}
         >
-          <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-          <span>TAUNTS</span>
+          <MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+          <span>Taunts</span>
           {isOpen ? (
-            <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+            <ChevronDown className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
           ) : (
-            <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+            <ChevronUp className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
           )}
         </button>
       </div>

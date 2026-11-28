@@ -12,10 +12,7 @@ import { BattlePassTracker } from './BattlePassTracker';
 import { MasteryModal } from './MasteryModal';
 import { TauntsModal } from './TauntsModal';
 import { ModeEmblem, WeaponArtwork } from './ui/OrdnancePrimitives';
-import { GAME_ART } from '../utils/uiAssets';
 import { evaluateMasteryBadges } from '../utils/progression';
-import { getTrailById } from '../utils/trails';
-import { getEmoteById } from '../utils/emotes';
 import { GAME_MODES, BOT_DIFFICULTIES } from '../utils/gameModes';
 import {
   Play,
@@ -29,6 +26,7 @@ import {
   Minimize,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Check,
   Lock,
   Sparkles,
@@ -39,8 +37,8 @@ import {
   Monitor,
   MessageSquare,
   Sliders,
-  Crosshair,
-  Pencil,
+  Package,
+  X,
 } from 'lucide-react';
 import {
   getSoundMuted,
@@ -83,7 +81,7 @@ const ARCHETYPES: Array<{
   { id: 'frost', avatarId: 'frost', label: 'Frost', premierSkinId: 'frost-wyrm' },
   { id: 'venom', avatarId: 'venom', label: 'Venom', premierSkinId: 'venom-viper' },
   { id: 'storm', avatarId: 'storm', label: 'Storm', premierSkinId: 'storm-breaker' },
-  { id: 'phantom', avatarId: 'void', label: 'Phantom', premierSkinId: 'phantom-wraith' },
+  { id: 'phantom', avatarId: 'phantom', label: 'Phantom', premierSkinId: 'phantom-wraith' },
   { id: 'vampire', avatarId: 'vampire', label: 'Vampire', premierSkinId: 'vampire-nosferatu' },
   { id: 'chrono', avatarId: 'chrono', label: 'Chrono', premierSkinId: 'chrono-paradox' },
   { id: 'ninja', avatarId: 'ninja', label: 'Ninja', premierSkinId: 'ninja-shadow' },
@@ -120,6 +118,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [showBattlePassModal, setShowBattlePassModal] = useState(false);
   const [showMasteryModal, setShowMasteryModal] = useState(false);
   const [showTauntsModal, setShowTauntsModal] = useState(false);
+  const [showModeDrawer, setShowModeDrawer] = useState(false);
 
   const [isLandscapeMode, setIsLandscapeMode] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -132,8 +131,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const selectedDifficulty = profile.botDifficulty || 'tactical';
   const selectedBotCount = profile.botCount || 24;
   const masteredCount = evaluateMasteryBadges(profile).filter((b) => b.unlocked).length;
-  const activeTrail = getTrailById(profile.selectedTrailId || 'none');
-  const activeEmote = getEmoteById(profile.selectedEmoteId || 'target');
   const activeModeDef = GAME_MODES.find((m) => m.id === selectedMode) || GAME_MODES[0];
 
   const previewWeapons: Array<'grenade' | 'pistol' | 'ar' | 'sniper'> = ['grenade', 'pistol', 'ar', 'sniper'];
@@ -219,572 +216,81 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const currentRarity = inspectingSkin.rarity || 'common';
   const rarityConfig = RARITY_CONFIG[currentRarity];
 
-  const canvasHeight = isLandscapeMode ? 156 : 126;
-  const canvasWidth = isLandscapeMode ? 420 : 340;
-
-  /* ---------------------------------------------------------------- */
-  /* SUB-SECTIONS — Strictly unified Ordnance Bay Chrome              */
-  /* ---------------------------------------------------------------- */
-
-  const renderCallsignBar = () => (
-    <div className="w-full ob-panel px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-      <div className="flex items-center gap-2.5 flex-1 min-w-[170px]">
-        <button
-          type="button"
-          onClick={() => {
-            playRetroButtonClick();
-            onOpenSettings?.('profile');
-          }}
-          className="relative group shrink-0 rounded-lg focus:outline-none cursor-pointer"
-          title="Edit Pilot Portrait"
-          aria-label="Edit Pilot Portrait"
-        >
-          <SnakeAvatar
-            avatarId={profile.selectedAvatarId || 'angel'}
-            size={38}
-            showGlow={false}
-            showBadge={false}
-            rounded="xl"
-            className="border border-[#3B4758]"
-          />
-          <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-md bg-[#F5A623] text-[#0B0F13] flex items-center justify-center border border-[#0B0F13]">
-            <Pencil className="w-2.5 h-2.5" />
-          </span>
-        </button>
-
-        <div className="flex flex-col flex-1 min-w-0">
-          <label
-            htmlFor="input-player-name"
-            className="font-num text-[10px] font-bold uppercase tracking-wider text-[#98A3B3] leading-none"
-          >
-            CALLSIGN
-          </label>
-          <input
-            id="input-player-name"
-            type="text"
-            value={playerName}
-            onChange={handleNameChange}
-            placeholder="Enter callsign"
-            autoCapitalize="none"
-            autoCorrect="off"
-            className="w-full bg-transparent border-b border-[#28313E] focus:border-[#F5A623] py-0.5 font-display text-base font-bold text-[#F1F3F5] tracking-wide outline-none transition-colors min-w-0"
-          />
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0 ml-auto">
-        <div className="ob-panel-inset px-2.5 py-1.5 flex items-center gap-1.5">
-          <Trophy className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
-          <span className="text-[11px] font-medium text-[#98A3B3]">Best</span>
-          <strong className="font-num text-xs font-bold text-[#F1F3F5]">
-            {profile.highScore.toLocaleString()}
-          </strong>
-        </div>
-        <div className="ob-panel-inset px-2.5 py-1.5 flex items-center gap-1.5">
-          <Crosshair className="w-3.5 h-3.5 text-[#E5484D] shrink-0" />
-          <span className="text-[11px] font-medium text-[#98A3B3] hidden xs:inline">Kills</span>
-          <strong className="font-num text-xs font-bold text-[#F1F3F5]">
-            {profile.maxKills}
-          </strong>
-        </div>
-      </div>
-    </div>
-  );
-
-  const renderCustomizationBar = () => (
-    <div className="w-full grid grid-cols-3 gap-2 shrink-0">
-      <button
-        type="button"
-        id="btn-lobby-trails"
-        onClick={() => {
-          playRetroButtonClick();
-          setShowTrailsModal(true);
-        }}
-        className="ob-btn ob-btn-secondary !justify-between !px-2.5 sm:!px-3 !min-h-[40px] min-w-0"
-        title="Tail Trails Locker"
-      >
-        <span className="flex items-center gap-1.5 min-w-0">
-          <Sparkles className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
-          <span className="text-xs sm:text-[13px] truncate">Trails</span>
-        </span>
-        <span className="font-num text-[10px] text-[#98A3B3] hidden sm:inline truncate max-w-[54px]">
-          {activeTrail.name.split(' ')[0]}
-        </span>
-      </button>
-
-      <button
-        type="button"
-        id="btn-lobby-mastery"
-        onClick={() => {
-          playRetroButtonClick();
-          setShowMasteryModal(true);
-        }}
-        className="ob-btn ob-btn-secondary !justify-between !px-2.5 sm:!px-3 !min-h-[40px] min-w-0"
-        title="Pilot Mastery Badges"
-      >
-        <span className="flex items-center gap-1.5 min-w-0">
-          <Award className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
-          <span className="text-xs sm:text-[13px] truncate">Mastery</span>
-        </span>
-        <span className="px-1.5 py-0.5 rounded bg-[#0B0F13] border border-[#28313E] font-num text-[10px] font-bold text-[#F5A623] shrink-0">
-          {masteredCount}/6
-        </span>
-      </button>
-
-      <button
-        type="button"
-        id="btn-lobby-taunts"
-        onClick={() => {
-          playRetroButtonClick();
-          setShowTauntsModal(true);
-        }}
-        className="ob-btn ob-btn-secondary !justify-between !px-2.5 sm:!px-3 !min-h-[40px] min-w-0"
-        title="Combat Taunts"
-      >
-        <span className="flex items-center gap-1.5 min-w-0">
-          <MessageSquare className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
-          <span className="text-xs sm:text-[13px] truncate">Taunts</span>
-        </span>
-        <span className="font-num text-[10px] text-[#98A3B3] hidden sm:inline truncate max-w-[52px]">
-          {activeEmote.label.split(' ')[0]}
-        </span>
-      </button>
-    </div>
-  );
-
-  const renderArchetypesCarousel = () => (
-    <div className="w-full ob-panel p-3 shrink-0">
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#98A3B3]">
-          CHASSIS CLASS <span className="font-num text-[#667385]">({ARCHETYPES.length})</span>
-        </span>
-        <span className="font-num text-[11px] font-bold uppercase text-[#F1F3F5] flex items-center gap-1.5">
-          <span>{inspectingSkin.archetype}</span>
-          {!isSkinUnlocked && <Lock className="w-3 h-3 text-[#F5A623]" />}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-2 ob-scroll-x snap-x snap-mandatory py-0.5">
-        {ARCHETYPES.map((arch) => {
-          const isActive = inspectingSkin.archetype === arch.id;
-          const archSkins = SKINS.filter((s) => s.archetype === arch.id);
-          const hasUnlocked = archSkins.some((s) => profile.unlockedSkinIds.includes(s.id));
-
-          return (
-            <button
-              key={arch.id}
-              id={`btn-archetype-${arch.id}`}
-              type="button"
-              onClick={() => handleSelectArchetype(arch)}
-              className={`relative shrink-0 snap-start w-[74px] py-2 px-1.5 rounded-lg border flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                isActive
-                  ? 'bg-[#1B222C] border-[#F5A623] text-[#F1F3F5]'
-                  : 'bg-[#0E1218] border-[#222A36] text-[#98A3B3] hover:border-[#3B4758] hover:text-[#F1F3F5]'
-              }`}
-              title={`${arch.label} chassis ${hasUnlocked ? '(Unlocked)' : '(Locked)'}`}
-            >
-              <SnakeAvatar
-                avatarId={arch.avatarId}
-                size={28}
-                showGlow={false}
-                showBadge={false}
-                showBorder={false}
-                rounded="xl"
-              />
-              <span className="font-display text-[11px] font-bold uppercase tracking-wide truncate max-w-full leading-none">
-                {arch.label}
-              </span>
-              {!hasUnlocked && (
-                <span className="absolute top-1 right-1 text-[#667385]">
-                  <Lock className="w-2.5 h-2.5" />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-
-  const renderSnakePreviewCard = () => (
-    <div className="relative w-full ob-panel p-3 sm:p-4 flex flex-col gap-3 shrink-0">
-      {/* Skin Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-wide uppercase text-[#F1F3F5] truncate leading-tight">
-            {inspectingSkin.name}
-          </h2>
-          <p className="text-xs text-[#98A3B3] truncate">{inspectingSkin.description}</p>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span
-            className="px-2 py-0.5 rounded font-num text-[10px] font-bold uppercase border"
-            style={{
-              backgroundColor: `${rarityConfig.color}18`,
-              color: rarityConfig.color,
-              borderColor: `${rarityConfig.color}55`,
-            }}
-          >
-            {rarityConfig.label}
-          </span>
-          <span className="px-2 py-0.5 rounded bg-[#0B0F13] border border-[#28313E] font-num text-[10px] font-bold uppercase text-[#98A3B3]">
-            {currentSkinIndex + 1}/{currentArchetypeSkins.length}
-          </span>
-        </div>
-      </div>
-
-      {/* Live Snake Canvas Stage */}
-      <div className="relative w-full flex items-center justify-center">
-        <button
-          id="btn-prev-skin"
-          type="button"
-          onClick={handlePrevSkin}
-          aria-label="Previous skin"
-          title="Previous skin"
-          className="absolute left-2 z-30 ob-btn-icon !bg-[#0B0F13]/90"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-
-        <div className="relative w-full">
-          <SnakePreviewCanvas
-            skin={inspectingSkin}
-            weaponType={activePreviewWeapon}
-            width={canvasWidth}
-            height={canvasHeight}
-          />
-
-          {!isSkinUnlocked && (
-            <div className="absolute inset-0 z-20 bg-[#0B0F13]/78 backdrop-blur-[2px] rounded-[10px] flex flex-col items-center justify-center pointer-events-none p-3 text-center select-none">
-              <div className="w-9 h-9 rounded-lg bg-[#1B222C] border border-[#F5A623]/60 flex items-center justify-center text-[#F5A623] mb-1.5">
-                <Lock className="w-4 h-4" />
-              </div>
-              <span className="font-display font-extrabold text-sm text-[#F1F3F5] uppercase tracking-wider">
-                LOCKED CHASSIS
-              </span>
-              <span className="font-num text-[11px] text-[#F5A623] mt-0.5">
-                {inspectingSkin.crateExclusive
-                  ? 'SUPPLY CRATE DROP'
-                  : `UNLOCK IN ARMORY — $${inspectingSkin.price.toLocaleString()}`}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <button
-          id="btn-next-skin"
-          type="button"
-          onClick={handleNextSkin}
-          aria-label="Next skin"
-          title="Next skin"
-          className="absolute right-2 z-30 ob-btn-icon !bg-[#0B0F13]/90"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* Ownership Action & Weapon Preview Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          {isSkinEquipped ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#22C55E] font-display text-xs font-extrabold uppercase tracking-wider">
-              <Check className="w-3.5 h-3.5" />
-              EQUIPPED
-            </span>
-          ) : isSkinUnlocked ? (
-            <button
-              type="button"
-              onClick={() => {
-                playRetroButtonClick();
-                onUpdateProfile({ selectedSkinId: inspectingSkin.id });
-              }}
-              className="ob-btn ob-btn-primary !min-h-[36px] !px-3.5 text-xs"
-            >
-              EQUIP CHASSIS
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                playRetroButtonClick();
-                if (inspectingSkin.crateExclusive && onOpenCrate) {
-                  onOpenCrate();
-                } else {
-                  onOpenShop('skins');
-                }
-              }}
-              className="ob-btn ob-btn-secondary !min-h-[36px] !px-3 text-xs border-[#F5A623]/50 text-[#F5A623]"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>
-                {inspectingSkin.crateExclusive
-                  ? 'OPEN CRATE'
-                  : `UNLOCK $${inspectingSkin.price.toLocaleString()}`}
-              </span>
-            </button>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            playRetroButtonClick();
-            setPreviewWeaponIndex((prev) => (prev + 1) % previewWeapons.length);
-          }}
-          className="ob-btn ob-btn-ghost !min-h-[36px] !px-2.5 text-xs gap-2"
-          title="Cycle preview weapon"
-        >
-          <WeaponArtwork weapon={activePreviewWeapon} size={22} />
-          <span className="font-num text-[11px] font-bold text-[#F1F3F5]">
-            {WEAPONS[activePreviewWeapon].name}
-          </span>
-        </button>
-      </div>
-
-      {/* Active & Passive Ability Readout */}
-      <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
-        <div className="ob-panel-inset px-3 py-2 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-num text-[10px] font-bold uppercase text-[#F5A623] tracking-wider">
-              ACTIVE
-            </span>
-            <span className="font-num text-[10px] text-[#98A3B3]">
-              {currentAbility.activeCooldown}s CD
-            </span>
-          </div>
-          <div className="font-display text-sm font-bold uppercase text-[#F1F3F5] truncate mt-0.5">
-            {currentAbility.activeName}
-          </div>
-        </div>
-
-        <div className="ob-panel-inset px-3 py-2 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-num text-[10px] font-bold uppercase text-[#98A3B3] tracking-wider">
-              PASSIVE
-            </span>
-            <span className="font-num text-[10px] text-[#667385]">{currentAbility.badge}</span>
-          </div>
-          <div className="font-display text-sm font-bold uppercase text-[#F1F3F5] truncate mt-0.5">
-            {currentAbility.passiveName}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  const renderGameModeHub = () => (
-    <div className="w-full ob-panel p-3 shrink-0">
-      <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
-        <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#98A3B3]">
-          OPERATION MODE
-        </span>
-        <span className="font-num text-[11px] font-bold text-[#F5A623]">
-          {activeModeDef.multiplierText}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {GAME_MODES.map((mode) => {
-          const isSelected = selectedMode === mode.id;
-          return (
-            <button
-              key={mode.id}
-              type="button"
-              onClick={() => {
-                playRetroButtonClick();
-                onUpdateProfile({ selectedGameMode: mode.id });
-              }}
-              className={`min-h-[46px] py-2 px-2.5 rounded-lg border text-left flex items-center gap-2 transition-colors cursor-pointer min-w-0 ${
-                isSelected
-                  ? 'bg-[#1B222C] border-[#F5A623] text-[#F1F3F5]'
-                  : 'bg-[#0E1218] border-[#222A36] text-[#98A3B3] hover:border-[#3B4758] hover:text-[#F1F3F5]'
-              }`}
-            >
-              <ModeEmblem mode={mode.id} size={26} />
-              <span className="font-display text-xs sm:text-[13px] font-bold uppercase tracking-wide truncate leading-tight">
-                {SHORT_MODE_NAMES[mode.id] || mode.name}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Mode Settings: Wraps cleanly so AI difficulty & bot counts never collide */}
-      {selectedMode !== 'horde' && selectedMode !== 'boss_raid' && (
-        <div className="mt-3 pt-2.5 border-t border-[#222A36] flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-num text-[10px] font-bold uppercase text-[#98A3B3] mr-0.5">
-              AI
-            </span>
-            {Object.values(BOT_DIFFICULTIES).map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => {
-                  playRetroButtonClick();
-                  onUpdateProfile({ botDifficulty: d.id });
-                }}
-                className={`px-2.5 py-1 min-h-[30px] rounded-md font-display text-xs font-bold uppercase tracking-wide border transition-colors cursor-pointer ${
-                  selectedDifficulty === d.id
-                    ? 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/60'
-                    : 'bg-[#0E1218] text-[#98A3B3] border-[#222A36] hover:text-[#F1F3F5]'
-                }`}
-              >
-                {d.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="font-num text-[10px] font-bold uppercase text-[#98A3B3] mr-0.5">
-              BOTS
-            </span>
-            {[12, 24, 36].map((count) => (
-              <button
-                key={count}
-                type="button"
-                onClick={() => {
-                  playRetroButtonClick();
-                  onUpdateProfile({ botCount: count });
-                }}
-                className={`px-2.5 py-1 min-h-[30px] rounded-md font-num text-xs font-bold border transition-colors cursor-pointer ${
-                  selectedBotCount === count
-                    ? 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/60'
-                    : 'bg-[#0E1218] text-[#98A3B3] border-[#222A36] hover:text-[#F1F3F5]'
-                }`}
-              >
-                {count}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-
-  const renderDeployAndDock = () => (
-    <div className="flex flex-col gap-2.5 shrink-0">
-      <button
-        id="btn-start-game"
-        type="button"
-        onClick={() => {
-          playRetroButtonClick();
-          stopLobbyMusic(0.3);
-          onStartGame();
-        }}
-        className="ob-btn ob-btn-primary w-full !min-h-[52px] text-lg tracking-widest"
-      >
-        <Play className="w-5 h-5 fill-current shrink-0" />
-        <span>DEPLOY TO ARENA</span>
-      </button>
-
-      <div className="w-full grid grid-cols-4 gap-2">
-        <button
-          id="btn-quick-missions"
-          type="button"
-          onClick={() => {
-            playRetroButtonClick();
-            onOpenMissions();
-          }}
-          className="ob-btn ob-btn-secondary !flex-col !gap-1 !py-2 !px-1 !min-h-[58px] min-w-0"
-        >
-          <Target className="w-4 h-4 text-[#F5A623] shrink-0" />
-          <span className="text-[11px] sm:text-xs font-bold truncate w-full text-center">
-            Missions
-          </span>
-        </button>
-
-        <button
-          id="btn-quick-ranks"
-          type="button"
-          onClick={() => {
-            playRetroButtonClick();
-            onOpenLeaderboard();
-          }}
-          className="ob-btn ob-btn-secondary !flex-col !gap-1 !py-2 !px-1 !min-h-[58px] min-w-0"
-        >
-          <Trophy className="w-4 h-4 text-[#F5A623] shrink-0" />
-          <span className="text-[11px] sm:text-xs font-bold truncate w-full text-center">
-            Ranks
-          </span>
-        </button>
-
-        <button
-          id="btn-quick-crate"
-          type="button"
-          onClick={() => {
-            playRetroButtonClick();
-            onOpenCrate?.();
-          }}
-          className="ob-btn ob-btn-secondary !flex-col !gap-1 !py-2 !px-1 !min-h-[58px] min-w-0 border-[#F5A623]/45"
-        >
-          <img
-            src={GAME_ART.crate}
-            alt=""
-            aria-hidden="true"
-            className="w-6 h-5 rounded object-cover border border-[#3B4758] shrink-0"
-          />
-          <span className="text-[11px] sm:text-xs font-bold text-[#F5A623] truncate w-full text-center">
-            Crates
-          </span>
-        </button>
-
-        <button
-          id="btn-quick-shop"
-          type="button"
-          onClick={() => {
-            playRetroButtonClick();
-            onOpenShop('skins');
-          }}
-          className="ob-btn ob-btn-secondary !flex-col !gap-1 !py-2 !px-1 !min-h-[58px] min-w-0"
-        >
-          <ShoppingBag className="w-4 h-4 text-[#F5A623] shrink-0" />
-          <span className="text-[11px] sm:text-xs font-bold truncate w-full text-center">
-            Armory
-          </span>
-        </button>
-      </div>
-    </div>
-  );
+  const canvasWidth = isLandscapeMode ? 520 : 360;
+  const canvasHeight = isLandscapeMode ? 200 : 144;
 
   return (
     <div
       id="lobby-view-container"
-      className="relative w-full h-[100dvh] bg-[#0B0F13] text-[#F1F3F5] flex flex-col overflow-hidden select-none"
+      className="relative w-full h-[100dvh] bg-[#0A0D12] text-[#EEF2F7] flex flex-col overflow-hidden select-none"
       style={{
         paddingTop: 'max(8px, env(safe-area-inset-top, 8px))',
         paddingBottom: 'max(10px, env(safe-area-inset-bottom, 10px))',
-        paddingLeft: 'max(10px, env(safe-area-inset-left, 10px))',
-        paddingRight: 'max(10px, env(safe-area-inset-right, 10px))',
+        paddingLeft: 'max(12px, env(safe-area-inset-left, 12px))',
+        paddingRight: 'max(12px, env(safe-area-inset-right, 12px))',
       }}
     >
-      {/* Ordnance Bay Hangar Key Art Backdrop */}
+      {/* Full-bleed Arena Hangar Stage Backdrop */}
       <DynamicCyberBackground archetype={inspectingSkin.archetype} />
 
-      {/* Top Navigation Bar — zero overflow from 320px to desktop */}
+      {/* ================================================================== */}
+      {/* TOP PERIMETER BAR — Frameless scrim, quiet chrome, inline callsign */}
+      {/* ================================================================== */}
       <header
         id="lobby-header-anchor"
-        className={`relative z-10 w-full mx-auto flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-[#222A36] shrink-0 ${
-          isLandscapeMode ? 'max-w-6xl' : 'max-w-xl'
-        }`}
+        className="relative z-20 w-full max-w-6xl mx-auto h-12 flex items-center justify-between gap-3 shrink-0"
       >
-        {/* Brand Identity */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-[#141921] border border-[#333F50] flex items-center justify-center shrink-0 overflow-hidden">
-            <ModeEmblem mode="battle_royale" size={26} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="font-display text-lg sm:text-xl font-extrabold tracking-wider uppercase leading-none text-[#F1F3F5] truncate">
-              SNAKE<span className="text-[#F5A623]">.IO</span>
+        {/* Left: Wordmark + Inline Pilot Callsign */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="w-0.5 h-4 bg-[#E8A32A] rounded-full" aria-hidden="true" />
+            <h1 className="text-base sm:text-lg font-semibold tracking-tight text-[#EEF2F7] leading-none">
+              Snake<span className="text-[#E8A32A]">.io</span>
             </h1>
-            <p className="font-num text-[10px] text-[#98A3B3] uppercase tracking-widest mt-0.5 hidden xs:block truncate">
-              ORDNANCE BAY
-            </p>
+          </div>
+
+          <span className="h-4 w-px bg-[rgba(232,238,246,0.10)] hidden xs:block shrink-0" />
+
+          {/* Compact Pilot Portrait + Direct Editable Callsign (No Form Card) */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => {
+                playRetroButtonClick();
+                onOpenSettings?.('profile');
+              }}
+              className="shrink-0 rounded-md hover:opacity-90 transition-opacity cursor-pointer"
+              title="Change pilot portrait"
+              aria-label="Change pilot portrait"
+            >
+              <SnakeAvatar
+                avatarId={profile.selectedAvatarId || 'angel'}
+                size={32}
+                showBorder
+                rounded="md"
+              />
+            </button>
+
+            <div className="flex flex-col min-w-0 flex-1">
+              <input
+                id="input-player-name"
+                type="text"
+                value={playerName}
+                onChange={handleNameChange}
+                placeholder="Callsign"
+                aria-label="Pilot callsign"
+                autoCapitalize="none"
+                autoCorrect="off"
+                className="w-full min-w-[48px] max-w-[100px] xs:max-w-[132px] sm:max-w-[152px] bg-transparent border-b border-transparent hover:border-[rgba(232,238,246,0.16)] focus:border-[#E8A32A] text-sm font-medium text-[#EEF2F7] outline-none transition-colors leading-tight truncate"
+              />
+              <span className="font-num text-[11px] text-[#6B7687] leading-tight hidden sm:block">
+                Best {profile.highScore.toLocaleString()} · {profile.maxKills} KO
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Right Utility Controls */}
+        {/* Right: Cash Readout + Quiet Neutral Utility Icons */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             id="lobby-coins-display"
@@ -793,10 +299,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               playRetroButtonClick();
               onOpenShop('skins');
             }}
-            className="h-[38px] px-2.5 sm:px-3 rounded-[10px] bg-[#141921] border border-[#F5A623]/45 hover:border-[#F5A623] text-[#F5A623] flex items-center gap-1.5 font-num text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
+            className="h-9 px-2.5 sm:px-3 rounded-lg bg-[#11161E]/88 border border-[rgba(232,238,246,0.10)] hover:border-[rgba(232,163,42,0.45)] flex items-center gap-1.5 font-num text-xs sm:text-sm font-medium text-[#E8A32A] transition-colors cursor-pointer shrink-0"
             title="Open Armory"
           >
-            <Coins className="w-3.5 h-3.5 shrink-0" />
+            <Coins className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             <span>${profile.coins.toLocaleString()}</span>
           </button>
 
@@ -804,13 +310,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             id="btn-toggle-sound"
             type="button"
             onClick={toggleSound}
-            aria-label={muted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
-            title={muted ? 'Unmute SFX' : 'Mute SFX'}
-            className={`ob-btn-icon ${
-              muted ? '!border-[#E5484D]/60 !text-[#E5484D]' : '!text-[#F1F3F5]'
-            }`}
+            aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+            title={muted ? 'Unmute sound' : 'Mute sound'}
+            className={`ob-btn-icon ${muted ? 'text-[#E04F54] border-[rgba(224,79,84,0.35)]' : ''}`}
           >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {muted ? (
+              <VolumeX className="w-4 h-4" strokeWidth={1.75} />
+            ) : (
+              <Volume2 className="w-4 h-4" strokeWidth={1.75} />
+            )}
           </button>
 
           <button
@@ -820,13 +328,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               playRetroButtonClick();
               toggleLobbyMusic();
             }}
-            aria-label={bgmPlaying ? 'Pause Lobby Music' : 'Play Lobby Music'}
-            title={bgmPlaying ? 'Pause Music' : 'Play Music'}
-            className={`ob-btn-icon ${
-              bgmPlaying ? '!border-[#F5A623]/60 !text-[#F5A623]' : ''
-            }`}
+            aria-label={bgmPlaying ? 'Pause music' : 'Play music'}
+            title={bgmPlaying ? 'Pause music' : 'Play music'}
+            className={`ob-btn-icon hidden sm:inline-flex ${bgmPlaying ? 'text-[#EEF2F7] border-[rgba(232,238,246,0.22)]' : ''}`}
           >
-            <Music className="w-4 h-4" />
+            <Music className="w-4 h-4" strokeWidth={1.75} />
           </button>
 
           {onOpenHudCustomizer && (
@@ -837,11 +343,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 playRetroButtonClick();
                 onOpenHudCustomizer();
               }}
-              aria-label="Customize HUD Controls"
-              title="Customize HUD Controls"
-              className="ob-btn-icon hidden xs:inline-flex"
+              aria-label="Controls layout"
+              title="Controls layout"
+              className="ob-btn-icon"
             >
-              <Sliders className="w-4 h-4" />
+              <Sliders className="w-4 h-4" strokeWidth={1.75} />
             </button>
           )}
 
@@ -857,7 +363,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               title="Settings"
               className="ob-btn-icon"
             >
-              <SettingsIcon className="w-4 h-4" />
+              <SettingsIcon className="w-4 h-4" strokeWidth={1.75} />
             </button>
           )}
 
@@ -865,11 +371,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             id="btn-lobby-fullscreen"
             type="button"
             onClick={toggleFullscreen}
-            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-            title="Fullscreen"
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             className="ob-btn-icon hidden md:inline-flex"
           >
-            {isFullscreen ? <Minimize className="w-4 h-4 text-[#F5A623]" /> : <Maximize className="w-4 h-4" />}
+            {isFullscreen ? (
+              <Minimize className="w-4 h-4" strokeWidth={1.75} />
+            ) : (
+              <Maximize className="w-4 h-4" strokeWidth={1.75} />
+            )}
           </button>
 
           <button
@@ -887,70 +397,504 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 // ignore
               }
             }}
-            aria-label={isLandscapeMode ? 'Switch to Portrait Layout' : 'Switch to Landscape Layout'}
-            title={isLandscapeMode ? 'Switch to Portrait Layout' : 'Switch to Landscape Layout'}
-            className="ob-btn ob-btn-secondary !min-h-[38px] !px-2.5 text-xs shrink-0"
+            aria-label={isLandscapeMode ? 'Switch to compact layout' : 'Switch to wide layout'}
+            title={isLandscapeMode ? 'Compact layout' : 'Wide layout'}
+            className="ob-btn-icon hidden sm:inline-flex"
           >
             {isLandscapeMode ? (
-              <>
-                <Monitor className="w-4 h-4 text-[#F5A623] shrink-0" />
-                <span className="hidden sm:inline">Wide</span>
-              </>
+              <Monitor className="w-4 h-4" strokeWidth={1.75} />
             ) : (
-              <>
-                <Smartphone className="w-4 h-4 text-[#F5A623] shrink-0" />
-                <span className="hidden sm:inline">Compact</span>
-              </>
+              <Smartphone className="w-4 h-4" strokeWidth={1.75} />
             )}
           </button>
         </div>
       </header>
 
-      {/* Main Content Area — Clean inner scrolling, zero overlapping blocks */}
-      <div className="relative z-10 flex-1 min-h-0 ob-scroll scrollbar-thin">
-        {isLandscapeMode ? (
-          <main className="w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-3 pb-3">
-            {/* Left Column: Pilot, Season Pass, Loadout Strip, Chassis & Modes */}
-            <div className="md:col-span-6 flex flex-col gap-2.5 min-w-0">
-              {renderCallsignBar()}
-              <BattlePassTracker
-                profile={profile}
-                onUpdateProfile={onUpdateProfile}
-                onOpenPass={() => {
-                  playRetroButtonClick();
-                  setShowBattlePassModal(true);
-                }}
-              />
-              {renderCustomizationBar()}
-              {renderArchetypesCarousel()}
-              {renderGameModeHub()}
+      {/* ================================================================== */}
+      {/* OPEN HANGAR CENTERPIECE STAGE — The 3D Serpent Commands the Screen */}
+      {/* ================================================================== */}
+      <main className="relative z-10 flex-1 min-h-0 w-full max-w-6xl mx-auto flex flex-col justify-between gap-2 py-1 overflow-y-auto ob-scroll scrollbar-none">
+        {/* Top Stage Row: Serpent Identity + Quiet Secondary Locker Links */}
+        <div className="flex flex-wrap items-start justify-between gap-2 shrink-0 pt-1">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#EEF2F7] leading-tight truncate">
+                {inspectingSkin.name}
+              </h2>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#99A4B3]">
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: rarityConfig.color }}
+                />
+                {rarityConfig.label}
+              </span>
+              <span className="font-num text-xs text-[#6B7687]">
+                {currentSkinIndex + 1}/{currentArchetypeSkins.length}
+              </span>
             </div>
 
-            {/* Right Column: Live Chassis Showcase + Primary Deploy & Quick Dock */}
-            <div className="md:col-span-6 flex flex-col justify-between gap-3 min-w-0">
-              {renderSnakePreviewCard()}
-              {renderDeployAndDock()}
-            </div>
-          </main>
-        ) : (
-          <main className="w-full max-w-xl mx-auto flex flex-col gap-2.5 pb-4">
-            {renderCallsignBar()}
-            {renderSnakePreviewCard()}
-            {renderDeployAndDock()}
-            {renderGameModeHub()}
-            {renderArchetypesCarousel()}
-            {renderCustomizationBar()}
-            <BattlePassTracker
-              profile={profile}
-              onUpdateProfile={onUpdateProfile}
-              onOpenPass={() => {
+            {/* Concise 1-line Ability Readout — Open typography, zero nested inset cards */}
+            <p className="text-xs sm:text-sm text-[#99A4B3] mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 leading-snug">
+              <span>
+                <span className="text-[#6B7687]">Active</span>{' '}
+                <span className="text-[#EEF2F7] font-medium">{currentAbility.activeName}</span>{' '}
+                <span className="font-num text-xs text-[#6B7687]">({currentAbility.activeCooldown}s)</span>
+              </span>
+              <span className="text-[#6B7687]/60 hidden xs:inline">·</span>
+              <span>
+                <span className="text-[#6B7687]">Passive</span>{' '}
+                <span className="text-[#EEF2F7] font-medium">{currentAbility.passiveName}</span>
+              </span>
+            </p>
+          </div>
+
+          {/* Quiet Locker Utility Strip (Trails / Mastery / Taunts — 1 tap, low visual noise) */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              id="btn-lobby-trails"
+              onClick={() => {
                 playRetroButtonClick();
-                setShowBattlePassModal(true);
+                setShowTrailsModal(true);
               }}
-            />
-          </main>
-        )}
-      </div>
+              className="ob-btn ob-btn-ghost h-8 px-2.5 text-xs"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+              <span>Trails</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-lobby-mastery"
+              onClick={() => {
+                playRetroButtonClick();
+                setShowMasteryModal(true);
+              }}
+              className="ob-btn ob-btn-ghost h-8 px-2.5 text-xs"
+            >
+              <Award className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+              <span>Mastery</span>
+              <span className="font-num text-[11px] text-[#6B7687]">{masteredCount}/6</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-lobby-taunts"
+              onClick={() => {
+                playRetroButtonClick();
+                setShowTauntsModal(true);
+              }}
+              className="ob-btn ob-btn-ghost h-8 px-2.5 text-xs"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+              <span>Taunts</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Centerpiece Live 3D Serpent Stage — Frameless, Hero Scale */}
+        <div className="relative flex-1 min-h-[144px] flex flex-col items-center justify-center">
+          <div className="relative w-full max-w-2xl flex items-center justify-center">
+            <button
+              id="btn-prev-skin"
+              type="button"
+              onClick={handlePrevSkin}
+              aria-label="Previous variant"
+              title="Previous variant"
+              className="absolute left-0 sm:left-2 z-20 ob-btn-icon"
+            >
+              <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+
+            <div className="relative w-full px-10 sm:px-14">
+              <SnakePreviewCanvas
+                skin={inspectingSkin}
+                weaponType={activePreviewWeapon}
+                width={canvasWidth}
+                height={canvasHeight}
+                frameless
+              />
+
+              {!isSkinUnlocked && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                  <div className="px-3.5 py-2 rounded-lg bg-[#0A0D12]/88 border border-[rgba(232,238,246,0.14)] flex items-center gap-2 text-xs text-[#EEF2F7]">
+                    <Lock className="w-3.5 h-3.5 text-[#E8A32A] shrink-0" strokeWidth={1.75} />
+                    <span>
+                      {inspectingSkin.crateExclusive
+                        ? 'Supply crate drop'
+                        : `Locked · $${inspectingSkin.price.toLocaleString()}`}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              id="btn-next-skin"
+              type="button"
+              onClick={handleNextSkin}
+              aria-label="Next variant"
+              title="Next variant"
+              className="absolute right-0 sm:right-2 z-20 ob-btn-icon"
+            >
+              <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+          </div>
+
+          {/* Inline Stage Controls: Equip/Unlock + Weapon Preview Cycle */}
+          <div className="flex items-center justify-center gap-2 mt-1">
+            {isSkinEquipped ? (
+              <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-[rgba(56,183,120,0.12)] border border-[rgba(56,183,120,0.34)] text-xs font-medium text-[#38B778]">
+                <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                Equipped
+              </span>
+            ) : isSkinUnlocked ? (
+              <button
+                type="button"
+                onClick={() => {
+                  playRetroButtonClick();
+                  onUpdateProfile({ selectedSkinId: inspectingSkin.id });
+                }}
+                className="ob-btn ob-btn-secondary h-8 px-3 text-xs border-[rgba(232,163,42,0.42)] text-[#EEF2F7]"
+              >
+                Equip skin
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  playRetroButtonClick();
+                  if (inspectingSkin.crateExclusive && onOpenCrate) {
+                    onOpenCrate();
+                  } else {
+                    onOpenShop('skins');
+                  }
+                }}
+                className="ob-btn ob-btn-secondary h-8 px-3 text-xs"
+              >
+                <Lock className="w-3.5 h-3.5 text-[#E8A32A]" strokeWidth={1.75} />
+                <span>
+                  {inspectingSkin.crateExclusive
+                    ? 'Open crate'
+                    : `Unlock $${inspectingSkin.price.toLocaleString()}`}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                playRetroButtonClick();
+                setPreviewWeaponIndex((prev) => (prev + 1) % previewWeapons.length);
+              }}
+              className="ob-btn ob-btn-ghost h-8 px-2.5 text-xs gap-2"
+              title="Switch preview weapon"
+            >
+              <WeaponArtwork weapon={activePreviewWeapon} size={18} />
+              <span className="text-[#EEF2F7]">{WEAPONS[activePreviewWeapon].name}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Perimeter Stack: 16-Class 3D Head Strip + Season Strip + Command Dock */}
+        <div className="flex flex-col gap-2 shrink-0">
+          {/* 16-Class Horizontal Selector (Real 3D Head Portraits, Signature 2px Gold Notch) */}
+          <div className="flex items-center gap-1.5 ob-scroll-x snap-x snap-mandatory py-0.5">
+            {ARCHETYPES.map((arch) => {
+              const isActive = inspectingSkin.archetype === arch.id;
+              const archSkins = SKINS.filter((s) => s.archetype === arch.id);
+              const hasUnlocked = archSkins.some((s) => profile.unlockedSkinIds.includes(s.id));
+
+              return (
+                <button
+                  key={arch.id}
+                  id={`btn-archetype-${arch.id}`}
+                  type="button"
+                  onClick={() => handleSelectArchetype(arch)}
+                  className={`relative shrink-0 snap-start w-16 py-1.5 px-1 rounded-lg border flex flex-col items-center gap-1 transition-colors duration-150 cursor-pointer ${
+                    isActive
+                      ? 'bg-[#19202B] border-[rgba(232,163,42,0.5)] text-[#EEF2F7]'
+                      : 'bg-[#11161E]/72 border-[rgba(232,238,246,0.07)] text-[#99A4B3] hover:border-[rgba(232,238,246,0.18)] hover:text-[#EEF2F7]'
+                  }`}
+                  title={`${arch.label} class${hasUnlocked ? '' : ' (Locked)'}`}
+                >
+                  <SnakeAvatar
+                    avatarId={arch.avatarId}
+                    size={28}
+                    showBorder={false}
+                    rounded="md"
+                    className={!hasUnlocked ? 'opacity-55' : ''}
+                  />
+                  <span className="text-[11px] font-medium truncate max-w-full leading-none">
+                    {arch.label}
+                  </span>
+                  {!hasUnlocked && (
+                    <Lock className="w-2.5 h-2.5 text-[#6B7687] absolute top-1 right-1" strokeWidth={1.75} />
+                  )}
+                  {isActive && (
+                    <span
+                      className="absolute bottom-0 inset-x-3 h-0.5 bg-[#E8A32A] rounded-full"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Single-Row Season Pass Strip */}
+          <BattlePassTracker
+            profile={profile}
+            onUpdateProfile={onUpdateProfile}
+            onOpenPass={() => {
+              playRetroButtonClick();
+              setShowBattlePassModal(true);
+            }}
+          />
+
+          {/* Bottom Command Rail: Mode Switcher + Core Navigation + Signature Chamfered Play CTA */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-0.5">
+            {/* Left Cluster: Mode Switcher + 4 Core Game Screens */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 min-w-0 flex-1">
+              {/* Active Mode Selector Trigger */}
+              <button
+                id="btn-lobby-mode-selector"
+                type="button"
+                onClick={() => {
+                  playRetroButtonClick();
+                  setShowModeDrawer(true);
+                }}
+                className="h-12 px-3 rounded-lg bg-[#11161E] border border-[rgba(232,238,246,0.12)] hover:border-[rgba(232,238,246,0.24)] flex items-center gap-2.5 text-left transition-colors cursor-pointer min-w-0 sm:min-w-[196px] sm:max-w-[240px]"
+              >
+                <ModeEmblem mode={selectedMode} size={24} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium text-[#EEF2F7] truncate leading-tight">
+                    {SHORT_MODE_NAMES[selectedMode] || activeModeDef.name}
+                  </div>
+                  <div className="font-num text-[11px] text-[#6B7687] truncate leading-tight mt-0.5">
+                    {selectedMode === 'horde' || selectedMode === 'boss_raid'
+                      ? activeModeDef.multiplierText
+                      : `${BOT_DIFFICULTIES[selectedDifficulty].name} · ${selectedBotCount} bots`}
+                  </div>
+                </div>
+                <ChevronDown className="w-4 h-4 text-[#6B7687] shrink-0" strokeWidth={1.75} />
+              </button>
+
+              {/* Quiet Game Navigation Strip — 4-col balanced row on mobile, inline on desktop */}
+              <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5 shrink-0">
+                <button
+                  id="btn-quick-shop"
+                  type="button"
+                  onClick={() => {
+                    playRetroButtonClick();
+                    onOpenShop('skins');
+                  }}
+                  className="ob-btn ob-btn-secondary !h-11 sm:!h-12 !px-2 lg:!px-3.5 flex-col sm:flex-row !gap-0.5 sm:!gap-2 text-[11px] lg:text-sm"
+                  title="Armory"
+                >
+                  <ShoppingBag className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                  <span className="sm:hidden lg:inline">Armory</span>
+                </button>
+
+                <button
+                  id="btn-quick-crate"
+                  type="button"
+                  onClick={() => {
+                    playRetroButtonClick();
+                    onOpenCrate?.();
+                  }}
+                  className="ob-btn ob-btn-secondary !h-11 sm:!h-12 !px-2 lg:!px-3.5 flex-col sm:flex-row !gap-0.5 sm:!gap-2 text-[11px] lg:text-sm"
+                  title="Supply Crates"
+                >
+                  <Package className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                  <span className="sm:hidden lg:inline">Crates</span>
+                </button>
+
+                <button
+                  id="btn-quick-missions"
+                  type="button"
+                  onClick={() => {
+                    playRetroButtonClick();
+                    onOpenMissions();
+                  }}
+                  className="ob-btn ob-btn-secondary !h-11 sm:!h-12 !px-2 lg:!px-3.5 flex-col sm:flex-row !gap-0.5 sm:!gap-2 text-[11px] lg:text-sm"
+                  title="Daily Contracts"
+                >
+                  <Target className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                  <span className="sm:hidden lg:inline">Tasks</span>
+                </button>
+
+                <button
+                  id="btn-quick-ranks"
+                  type="button"
+                  onClick={() => {
+                    playRetroButtonClick();
+                    onOpenLeaderboard();
+                  }}
+                  className="ob-btn ob-btn-secondary !h-11 sm:!h-12 !px-2 lg:!px-3.5 flex-col sm:flex-row !gap-0.5 sm:!gap-2 text-[11px] lg:text-sm"
+                  title="Rankings"
+                >
+                  <Trophy className="w-4 h-4 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                  <span className="sm:hidden lg:inline">Ranks</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Signature 45° Chamfered Forged-Gold Play CTA */}
+            <button
+              id="btn-start-game"
+              type="button"
+              onClick={() => {
+                playRetroButtonClick();
+                stopLobbyMusic(0.3);
+                onStartGame();
+              }}
+              className="ob-btn ob-btn-primary chamfer-md !h-12 !px-8 text-base font-semibold shrink-0 sm:min-w-[168px]"
+            >
+              <Play className="w-4 h-4 fill-current shrink-0" />
+              <span>Play</span>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      {/* ================================================================== */}
+      {/* ARENA MODE & MATCH OPTIONS DRAWER (Clean overlay, zero lobby bloat)*/}
+      {/* ================================================================== */}
+      {showModeDrawer && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#06080C]/80 backdrop-blur-sm p-3 ui-modal-backdrop"
+          onClick={() => setShowModeDrawer(false)}
+        >
+          <div
+            className="w-full max-w-xl ob-panel-solid overflow-hidden ui-modal-dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 px-5 h-14 border-b border-[rgba(232,238,246,0.08)] bg-[#0E1219]">
+              <div className="flex items-center gap-3">
+                <span className="w-0.5 h-5 bg-[#E8A32A] rounded-full" />
+                <h2 className="text-base font-semibold text-[#EEF2F7]">Arena mode</h2>
+                <span className="font-num text-xs text-[#E8A32A]">{activeModeDef.multiplierText}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playRetroButtonClick();
+                  setShowModeDrawer(false);
+                }}
+                aria-label="Close mode selector"
+                className="ob-btn-icon"
+              >
+                <X className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-4 max-h-[78dvh] ob-scroll">
+              <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
+                {GAME_MODES.map((mode) => {
+                  const isSelected = selectedMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => {
+                        playRetroButtonClick();
+                        onUpdateProfile({ selectedGameMode: mode.id });
+                      }}
+                      className={`relative p-3 rounded-lg border text-left flex items-start gap-3 transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#19202B] border-[rgba(232,163,42,0.5)] text-[#EEF2F7]'
+                          : 'bg-[#11161E] border-[rgba(232,238,246,0.08)] text-[#99A4B3] hover:border-[rgba(232,238,246,0.18)] hover:text-[#EEF2F7]'
+                      }`}
+                    >
+                      {isSelected && (
+                        <span className="absolute left-0 top-2.5 bottom-2.5 w-0.5 bg-[#E8A32A] rounded-full" />
+                      )}
+                      <ModeEmblem mode={mode.id} size={28} className="mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-[#EEF2F7] truncate">
+                            {SHORT_MODE_NAMES[mode.id] || mode.name}
+                          </span>
+                          <span className="font-num text-[11px] text-[#99A4B3] shrink-0">
+                            {mode.multiplierText.split(' ')[0]}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#6B7687] mt-0.5 leading-snug line-clamp-2">
+                          {mode.description}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedMode !== 'horde' && selectedMode !== 'boss_raid' && (
+                <div className="pt-3 border-t border-[rgba(232,238,246,0.08)] flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[#99A4B3]">AI difficulty</span>
+                    <div className="flex items-center gap-1">
+                      {Object.values(BOT_DIFFICULTIES).map((d) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => {
+                            playRetroButtonClick();
+                            onUpdateProfile({ botDifficulty: d.id });
+                          }}
+                          className={`h-8 px-2.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                            selectedDifficulty === d.id
+                              ? 'bg-[#19202B] text-[#E8A32A] border-[rgba(232,163,42,0.48)]'
+                              : 'bg-transparent text-[#99A4B3] border-[rgba(232,238,246,0.08)] hover:text-[#EEF2F7]'
+                          }`}
+                        >
+                          {d.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[#99A4B3]">Bots</span>
+                    <div className="flex items-center gap-1">
+                      {[12, 24, 36].map((count) => (
+                        <button
+                          key={count}
+                          type="button"
+                          onClick={() => {
+                            playRetroButtonClick();
+                            onUpdateProfile({ botCount: count });
+                          }}
+                          className={`h-8 px-2.5 rounded-md font-num text-xs font-medium border transition-colors cursor-pointer ${
+                            selectedBotCount === count
+                              ? 'bg-[#19202B] text-[#E8A32A] border-[rgba(232,163,42,0.48)]'
+                              : 'bg-transparent text-[#99A4B3] border-[rgba(232,238,246,0.08)] hover:text-[#EEF2F7]'
+                          }`}
+                        >
+                          {count}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playRetroButtonClick();
+                    setShowModeDrawer(false);
+                  }}
+                  className="ob-btn ob-btn-primary chamfer-sm h-9 px-5 text-sm"
+                >
+                  Confirm mode
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Lobby Modals */}
       {showTrailsModal && (

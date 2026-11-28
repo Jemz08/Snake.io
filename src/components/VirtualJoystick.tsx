@@ -8,9 +8,8 @@ interface VirtualJoystickProps {
 }
 
 /**
- * Scale-accurate Virtual Joystick (Ordnance Bay style).
- * Uses real pixel dimensions derived from `scale` instead of CSS transform scaling,
- * and keeps floating touch zones un-transformed so screen coordinates match finger position 1:1.
+ * Scale-accurate 1:1 Virtual Steering Joystick.
+ * Keeps floating touch zones un-transformed so steering tracks the thumb seamlessly.
  */
 export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
   onMove,
@@ -125,25 +124,25 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
   const renderDial = () => (
     <>
       <div
-        className={`w-full h-full rounded-full border-2 flex items-center justify-center relative transition-colors duration-150 ${
+        className={`w-full h-full rounded-full border flex items-center justify-center relative transition-colors duration-150 ${
           active
-            ? 'bg-[#0B0F13]/80 border-[#F5A623]'
-            : 'bg-[#0B0F13]/65 border-[#333F50]'
+            ? 'bg-[#0A0D12]/80 border-[#E8A32A]'
+            : 'bg-[#0A0D12]/62 border-[rgba(232,238,246,0.16)]'
         } backdrop-blur-sm`}
       >
-        <div className="absolute w-full h-px bg-[#98A3B3]/20 pointer-events-none" />
-        <div className="absolute h-full w-px bg-[#98A3B3]/20 pointer-events-none" />
+        <div className="absolute w-full h-px bg-[rgba(232,238,246,0.10)] pointer-events-none" />
+        <div className="absolute h-full w-px bg-[rgba(232,238,246,0.10)] pointer-events-none" />
         <div
-          className="rounded-full border border-[#3B4758]/70 pointer-events-none"
+          className="rounded-full border border-[rgba(232,238,246,0.10)] pointer-events-none"
           style={{ width: innerRingSize, height: innerRingSize }}
         />
       </div>
 
       <div
-        className={`absolute left-1/2 top-1/2 rounded-full pointer-events-none flex items-center justify-center border-2 transition-colors duration-100 ${
+        className={`absolute left-1/2 top-1/2 rounded-full pointer-events-none flex items-center justify-center border transition-colors duration-100 ${
           active
-            ? 'bg-[#F5A623] border-[#FFE4B5] shadow-md'
-            : 'bg-[#1B222C] border-[#4B5A70]'
+            ? 'bg-[#E8A32A] border-[rgba(255,224,150,0.85)]'
+            : 'bg-[#19202B] border-[rgba(232,238,246,0.22)]'
         }`}
         style={{
           width: knobSize,
@@ -154,17 +153,16 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
         }}
       >
         <div
-          className={`rounded-full ${active ? 'bg-[#0B0F13]' : 'bg-[#F5A623]'}`}
+          className={`rounded-full ${active ? 'bg-[#0A0D12]' : 'bg-[#E8A32A]'}`}
           style={{
-            width: Math.max(8, Math.round(knobSize * 0.24)),
-            height: Math.max(8, Math.round(knobSize * 0.24)),
+            width: Math.max(8, Math.round(knobSize * 0.22)),
+            height: Math.max(8, Math.round(knobSize * 0.22)),
           }}
         />
       </div>
     </>
   );
 
-  // Floating joystick: rendered directly in viewport coordinates (no transformed ancestor!)
   if (isFloating) {
     return (
       <>
@@ -197,7 +195,6 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
     );
   }
 
-  // Fixed joystick: true layout dimensions so neighbors never collide
   return (
     <div
       id="virtual-joystick-container"

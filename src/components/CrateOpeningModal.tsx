@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { SkinDef, SkinRarity } from '../types';
 import { SKINS, RARITY_CONFIG, rollSkinFromCrate } from '../utils/skins';
 import { SnakePreviewCanvas } from './SnakePreviewCanvas';
+import { SnakeAvatar } from './SnakeAvatar';
 import { ModalShell } from './ui/OrdnancePrimitives';
 import { GAME_ART } from '../utils/uiAssets';
 import { playCrateTickSound, playCrateWinSound, playRetroButtonClick } from '../utils/audio';
@@ -27,11 +28,16 @@ interface CrateOpeningModalProps {
 }
 
 const CRATE_PRICE = 1000;
-const REEL_CARD_WIDTH = 118;
+const REEL_CARD_WIDTH = 120;
 const REEL_CARD_GAP = 10;
 const TOTAL_CARD_STRIDE = REEL_CARD_WIDTH + REEL_CARD_GAP;
 const REEL_TOTAL_ITEMS = 50;
 const WINNER_INDEX = 40;
+
+function getAvatarIdForSkin(skin: SkinDef): string {
+  if (!skin.archetype) return 'cyber';
+  return skin.archetype === 'blackhole' ? 'void' : skin.archetype;
+}
 
 export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
   isOpen,
@@ -160,9 +166,8 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
   return (
     <ModalShell
       id="crate-opening-modal"
-      title="Spec-Ops Supply Crate"
-      subtitle="96 chassis across 6 rarity tiers · automatic duplicate cashback"
-      badge="UNIT 74B"
+      title="Supply crate"
+      subtitle={`${SKINS.length} chassis across 6 tiers · duplicate cashback`}
       icon={
         <img
           src={GAME_ART.crate}
@@ -175,8 +180,8 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
       onClose={onClose}
       headerRight={
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#141921] border border-[#F5A623]/40 font-num text-xs sm:text-sm font-bold text-[#F5A623]">
-            <Coins className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-[#19202B] border border-[rgba(232,238,246,0.08)] font-num text-xs font-medium text-[#E8A32A]">
+            <Coins className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             <span>${coins.toLocaleString()}</span>
           </div>
           <button
@@ -186,34 +191,34 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
               playRetroButtonClick();
               setShowOddsModal(true);
             }}
-            aria-label="Drop Odds"
-            title="Drop Odds"
+            aria-label="Drop rates"
+            title="Drop rates"
             className="ob-btn-icon"
           >
-            <Info className="w-4 h-4" />
+            <Info className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
       }
     >
       <div className="relative flex-1 min-h-0 flex flex-col justify-between p-4 sm:p-5 gap-4 ob-scroll">
         {/* Roulette Stage */}
-        <div className="ob-panel-inset ob-reticle-corners p-3 sm:p-4 flex flex-col items-center justify-center gap-3">
+        <div className="ob-panel-inset p-3.5 sm:p-4 flex flex-col items-center justify-center gap-3">
           <div className="w-full relative py-3">
-            {/* Mechanical Amber Needles */}
+            {/* Mechanical Forged-Gold Registration Needles */}
             <div className="absolute top-0 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
-              <div className="w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[10px] border-t-[#F5A623]" />
-              <div className="w-0.5 h-2.5 bg-[#F5A623]" />
+              <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[9px] border-t-[#E8A32A]" />
+              <div className="w-0.5 h-2 bg-[#E8A32A]" />
             </div>
             <div className="absolute bottom-0 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
-              <div className="w-0.5 h-2.5 bg-[#F5A623]" />
-              <div className="w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-b-[10px] border-b-[#F5A623]" />
+              <div className="w-0.5 h-2 bg-[#E8A32A]" />
+              <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-b-[9px] border-b-[#E8A32A]" />
             </div>
-            <div className="absolute inset-y-2 left-1/2 -translate-x-1/2 w-[2px] bg-[#F5A623]/45 z-20 pointer-events-none" />
+            <div className="absolute inset-y-2 left-1/2 -translate-x-1/2 w-[2px] bg-[#E8A32A]/45 z-20 pointer-events-none" />
 
             {/* Reel Viewport */}
             <div
               ref={reelContainerRef}
-              className="w-full overflow-hidden relative rounded-xl border border-[#28313E] bg-[#0B0F13] py-2.5 px-1"
+              className="w-full overflow-hidden relative rounded-lg border border-[rgba(232,238,246,0.08)] bg-[#0A0D12] py-2.5 px-1"
             >
               <div
                 ref={reelTrackRef}
@@ -228,42 +233,45 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
                   return (
                     <div
                       key={`${item.id}-${idx}`}
-                      className={`shrink-0 rounded-lg p-2 flex flex-col items-center justify-between border relative overflow-hidden ${config.borderColor} ${config.bgColor} ${
-                        isWinner && showWinReveal ? 'ring-2 ring-[#F5A623]' : ''
+                      className={`shrink-0 rounded-lg p-2 pt-2.5 flex flex-col items-center justify-between border relative overflow-hidden bg-[#11161E] ${
+                        isWinner && showWinReveal
+                          ? 'border-[#E8A32A] bg-[#19202B]'
+                          : 'border-[rgba(232,238,246,0.08)]'
                       }`}
-                      style={{ width: `${REEL_CARD_WIDTH}px`, height: '116px' }}
+                      style={{ width: `${REEL_CARD_WIDTH}px`, height: '120px' }}
                     >
+                      {/* Top 2px rarity bar */}
+                      <span
+                        className="absolute inset-x-0 top-0 h-[2px]"
+                        style={{ backgroundColor: config.color }}
+                        aria-hidden="true"
+                      />
+
                       <div className="w-full flex items-center justify-between gap-1">
                         <span
-                          className="font-num text-[9px] font-bold uppercase px-1.5 py-0.5 rounded truncate max-w-[68px]"
-                          style={{ backgroundColor: `${config.color}20`, color: config.color }}
+                          className="text-[10px] font-medium truncate max-w-[70px]"
+                          style={{ color: config.color }}
                         >
                           {config.label}
                         </span>
-                        <span className="font-num text-[9px] text-[#98A3B3] uppercase">
-                          {(item.archetype || 'cyber').slice(0, 4)}
+                        <span className="font-num text-[10px] text-[#6B7687] capitalize">
+                          {(item.archetype || 'cyber').slice(0, 5)}
                         </span>
                       </div>
 
-                      <div
-                        className="w-10 h-10 rounded-full border-2 flex items-center justify-center"
-                        style={{
-                          backgroundColor: item.primaryColor,
-                          borderColor: item.accentColor,
-                        }}
-                      >
-                        <div
-                          className="w-3.5 h-3.5 rounded-full border"
-                          style={{
-                            backgroundColor: item.secondaryColor,
-                            borderColor: item.eyeColor,
-                          }}
-                        />
-                      </div>
+                      {/* Real 3D Sculpted Snake Head Portrait */}
+                      <SnakeAvatar
+                        avatarId={getAvatarIdForSkin(item)}
+                        size={48}
+                        showBorder={false}
+                        showBadge={false}
+                        showGlow={false}
+                        rounded="lg"
+                        className="bg-[#0A0D12] border border-[rgba(232,238,246,0.08)]"
+                      />
 
                       <p
-                        className="w-full text-center font-display text-xs font-bold uppercase truncate leading-tight"
-                        style={{ color: config.color }}
+                        className="w-full text-center text-xs font-medium text-[#EEF2F7] truncate leading-tight"
                         title={item.name}
                       >
                         {item.name}
@@ -275,10 +283,10 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
             </div>
           </div>
 
-          <p className="font-num text-xs text-[#98A3B3] text-center">
+          <p className="text-xs text-[#99A4B3] text-center">
             {isRolling
-              ? 'Spinning manifest reel...'
-              : 'Each drop costs $1,000 cash. Duplicate chassis refund cash automatically.'}
+              ? 'Spinning crate reel...'
+              : 'Each drop costs $1,000. Duplicates refund cash automatically.'}
           </p>
         </div>
 
@@ -292,14 +300,17 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
                 playRetroButtonClick();
                 setFastRoll((prev) => !prev);
               }}
-              className={`ob-btn !min-h-[38px] !px-3 text-xs ${
+              className={`ob-btn !h-9 !px-3 text-xs ${
                 fastRoll
-                  ? 'ob-btn-secondary border-[#F5A623] text-[#F5A623]'
+                  ? 'ob-btn-secondary !border-[#E8A32A]/60 !text-[#EEF2F7]'
                   : 'ob-btn-ghost'
               }`}
             >
-              <Zap className="w-3.5 h-3.5 shrink-0" />
-              <span>Instant Open: {fastRoll ? 'ON' : 'OFF'}</span>
+              <Zap
+                className={`w-3.5 h-3.5 shrink-0 ${fastRoll ? 'text-[#E8A32A]' : 'text-[#99A4B3]'}`}
+                strokeWidth={1.75}
+              />
+              <span>Instant open: {fastRoll ? 'On' : 'Off'}</span>
             </button>
 
             <div className="flex items-center gap-2">
@@ -309,10 +320,10 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
                   playRetroButtonClick();
                   setShowCatalogModal(true);
                 }}
-                className="ob-btn ob-btn-secondary !min-h-[38px] !px-3 text-xs"
+                className="ob-btn ob-btn-secondary !h-9 !px-3 text-xs"
               >
-                <Award className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
-                <span>All 96 Skins</span>
+                <Award className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                <span>All {SKINS.length} chassis</span>
               </button>
 
               <button
@@ -321,10 +332,10 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
                   playRetroButtonClick();
                   setShowOddsModal(true);
                 }}
-                className="ob-btn ob-btn-secondary !min-h-[38px] !px-3 text-xs"
+                className="ob-btn ob-btn-secondary !h-9 !px-3 text-xs"
               >
-                <Info className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
-                <span>Odds</span>
+                <Info className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
+                <span>Drop rates</span>
               </button>
             </div>
           </div>
@@ -334,30 +345,31 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
             type="button"
             disabled={isRolling || coins < CRATE_PRICE}
             onClick={handleStartRoll}
-            className={`ob-btn w-full !min-h-[52px] text-base tracking-widest ${
-              coins >= CRATE_PRICE ? 'ob-btn-primary' : 'ob-btn-secondary'
+            className={`ob-btn w-full !h-12 text-sm sm:text-base ${
+              coins >= CRATE_PRICE ? 'ob-btn-primary chamfer-md' : 'ob-btn-secondary'
             }`}
           >
             <img
               src={GAME_ART.crate}
               alt=""
               aria-hidden="true"
-              className="w-7 h-5 rounded object-cover border border-black/30 shrink-0"
+              className="w-6 h-5 rounded object-cover border border-black/30 shrink-0"
             />
             <span>
-              {coins >= CRATE_PRICE ? 'OPEN SUPPLY CRATE ($1,000)' : 'NEED $1,000 CASH TO OPEN'}
+              {coins >= CRATE_PRICE ? 'Open supply crate — $1,000' : 'Need $1,000 cash to open'}
             </span>
           </button>
         </div>
 
         {/* Win Reveal Overlay */}
         {showWinReveal && winnerSkin && (
-          <div className="absolute inset-0 z-40 bg-[#06080B]/92 backdrop-blur-sm flex items-center justify-center p-4">
-            <div
-              className={`relative w-full max-w-md max-h-[88dvh] ob-scroll rounded-xl p-5 border-2 flex flex-col items-center text-center gap-3 ${
-                RARITY_CONFIG[winnerSkin.rarity || 'common'].borderColor
-              } ${RARITY_CONFIG[winnerSkin.rarity || 'common'].bgColor}`}
-            >
+          <div className="absolute inset-0 z-40 bg-[#06080C]/90 backdrop-blur-sm flex items-center justify-center p-4 ui-modal-backdrop">
+            <div className="relative w-full max-w-md max-h-[88dvh] ob-scroll ob-panel-solid overflow-hidden flex flex-col items-center text-center ui-modal-dialog">
+              <div
+                className="h-[3px] w-full shrink-0"
+                style={{ backgroundColor: RARITY_CONFIG[winnerSkin.rarity || 'common'].color }}
+              />
+
               <button
                 type="button"
                 onClick={() => {
@@ -367,73 +379,68 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
                 aria-label="Dismiss reveal"
                 className="absolute top-3 right-3 ob-btn-icon !w-8 !h-8 !min-w-[32px] !min-h-[32px]"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
 
-              <span
-                className="px-2.5 py-0.5 rounded font-num text-[11px] font-bold uppercase border"
-                style={{
-                  color: RARITY_CONFIG[winnerSkin.rarity || 'common'].color,
-                  borderColor: `${RARITY_CONFIG[winnerSkin.rarity || 'common'].color}60`,
-                  backgroundColor: '#0B0F13',
-                }}
-              >
-                {RARITY_CONFIG[winnerSkin.rarity || 'common'].label}
-              </span>
-
-              <div className="w-full max-w-[260px]">
-                <SnakePreviewCanvas skin={winnerSkin} weaponType="ar" width={260} height={116} />
-              </div>
-
-              <div>
-                <h3
-                  className="font-display text-xl font-extrabold uppercase tracking-wide"
+              <div className="w-full p-5 flex flex-col items-center gap-3.5">
+                <span
+                  className="text-xs font-medium"
                   style={{ color: RARITY_CONFIG[winnerSkin.rarity || 'common'].color }}
                 >
-                  {winnerSkin.name}
-                </h3>
-                <p className="text-xs text-[#98A3B3] mt-1">{winnerSkin.description}</p>
-              </div>
+                  {RARITY_CONFIG[winnerSkin.rarity || 'common'].label}
+                </span>
 
-              {duplicateCashback !== null ? (
-                <div className="px-3 py-1.5 rounded-lg bg-[#F5A623]/15 border border-[#F5A623]/50 font-num text-xs font-bold text-[#F5A623] flex items-center gap-1.5">
-                  <Coins className="w-3.5 h-3.5" />
-                  <span>Duplicate Refund: +${duplicateCashback.toLocaleString()}</span>
+                <div className="w-full max-w-[260px]">
+                  <SnakePreviewCanvas skin={winnerSkin} weaponType="ar" width={260} height={116} />
                 </div>
-              ) : (
-                <div className="px-3 py-1.5 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/45 font-num text-xs font-bold text-[#22C55E] flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5" />
-                  <span>New Chassis Unlocked</span>
+
+                <div>
+                  <h3 className="text-xl font-semibold text-[#EEF2F7]">
+                    {winnerSkin.name}
+                  </h3>
+                  <p className="text-xs text-[#99A4B3] mt-1">{winnerSkin.description}</p>
                 </div>
-              )}
 
-              <div className="grid grid-cols-2 gap-2 w-full pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playRetroButtonClick();
-                    onEquipSkin(winnerSkin.id);
-                    setShowWinReveal(false);
-                  }}
-                  className="ob-btn ob-btn-primary !min-h-[42px] text-xs"
-                >
-                  <Check className="w-4 h-4 shrink-0" />
-                  <span>{selectedSkinId === winnerSkin.id ? 'Equipped' : 'Equip Now'}</span>
-                </button>
+                {duplicateCashback !== null ? (
+                  <div className="px-3 py-1.5 rounded-md bg-[#E8A32A]/12 border border-[#E8A32A]/40 font-num text-xs font-medium text-[#E8A32A] flex items-center gap-1.5">
+                    <Coins className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>Duplicate refund +${duplicateCashback.toLocaleString()}</span>
+                  </div>
+                ) : (
+                  <div className="px-3 py-1.5 rounded-md bg-[#38B778]/12 border border-[#38B778]/35 text-xs font-medium text-[#38B778] flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                    <span>New chassis unlocked</span>
+                  </div>
+                )}
 
-                <button
-                  type="button"
-                  disabled={coins < CRATE_PRICE}
-                  onClick={() => {
-                    playRetroButtonClick();
-                    setShowWinReveal(false);
-                    handleStartRoll();
-                  }}
-                  className="ob-btn ob-btn-secondary !min-h-[42px] text-xs"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                  <span>Open Again</span>
-                </button>
+                <div className="grid grid-cols-2 gap-2.5 w-full pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playRetroButtonClick();
+                      onEquipSkin(winnerSkin.id);
+                      setShowWinReveal(false);
+                    }}
+                    className="ob-btn ob-btn-primary chamfer-sm !h-10 text-xs"
+                  >
+                    <Check className="w-4 h-4 shrink-0" strokeWidth={2} />
+                    <span>{selectedSkinId === winnerSkin.id ? 'Equipped' : 'Equip now'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={coins < CRATE_PRICE}
+                    onClick={() => {
+                      playRetroButtonClick();
+                      setShowWinReveal(false);
+                      handleStartRoll();
+                    }}
+                    className="ob-btn ob-btn-secondary !h-10 text-xs"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                    <span>Open again</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -442,129 +449,142 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
         {/* Drop Odds Overlay */}
         {showOddsModal && (
           <div
-            className="absolute inset-0 z-50 bg-[#06080B]/92 backdrop-blur-sm flex items-center justify-center p-4"
+            className="absolute inset-0 z-50 bg-[#06080C]/90 backdrop-blur-sm flex items-center justify-center p-4 ui-modal-backdrop"
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowOddsModal(false);
             }}
           >
-            <div className="w-full max-w-md ob-panel-solid p-5 flex flex-col gap-3 max-h-[86dvh] ob-scroll">
-              <div className="flex items-center justify-between border-b border-[#28313E] pb-3">
-                <h3 className="font-display text-base font-extrabold uppercase text-[#F1F3F5]">
-                  Drop Rates &amp; Cashback
-                </h3>
+            <div className="w-full max-w-md ob-panel-solid overflow-hidden flex flex-col max-h-[86dvh] ui-modal-dialog">
+              <div className="flex items-center justify-between h-14 px-5 bg-[#0E1219] border-b border-[rgba(232,238,246,0.08)] shrink-0">
+                <div className="flex items-center gap-3">
+                  <span className="w-0.5 h-5 rounded-full bg-[#E8A32A]" aria-hidden="true" />
+                  <h3 className="text-base font-semibold text-[#EEF2F7]">
+                    Drop rates &amp; cashback
+                  </h3>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowOddsModal(false)}
+                  aria-label="Close drop rates"
                   className="ob-btn-icon !w-8 !h-8 !min-w-[32px] !min-h-[32px]"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" strokeWidth={1.75} />
                 </button>
               </div>
 
-              <div className="space-y-2">
+              <div className="p-4 sm:p-5 space-y-2 ob-scroll">
                 {(Object.keys(RARITY_CONFIG) as SkinRarity[]).map((key) => {
                   const cfg = RARITY_CONFIG[key];
                   return (
                     <div
                       key={key}
-                      className="flex items-center justify-between p-2.5 rounded-lg bg-[#0E1218] border border-[#28313E] gap-2"
+                      className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-[#0E1219] border border-[rgba(232,238,246,0.08)] gap-2"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          className="w-2 h-2 rounded-full shrink-0"
                           style={{ backgroundColor: cfg.color }}
                         />
-                        <span
-                          className="font-display text-xs font-extrabold uppercase truncate"
-                          style={{ color: cfg.color }}
-                        >
+                        <span className="text-sm font-medium text-[#EEF2F7] truncate">
                           {cfg.label}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 font-num text-xs shrink-0">
-                        <span className="text-[#F1F3F5] font-bold">{cfg.dropRate.toFixed(1)}%</span>
-                        <span className="text-[#F5A623]">+${cfg.cashback}</span>
+                      <div className="flex items-center gap-4 font-num text-xs shrink-0">
+                        <span className="text-[#EEF2F7] font-medium">{cfg.dropRate.toFixed(1)}%</span>
+                        <span className="text-[#E8A32A]">+${cfg.cashback}</span>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowOddsModal(false)}
-                className="ob-btn ob-btn-secondary w-full !min-h-[38px] text-xs"
-              >
-                Back to Crate
-              </button>
+              <div className="px-5 py-3 bg-[#0E1219] border-t border-[rgba(232,238,246,0.08)] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowOddsModal(false)}
+                  className="ob-btn ob-btn-secondary w-full !h-9 text-xs"
+                >
+                  Back to crate
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Full 96-Skin Catalog Overlay */}
+        {/* Full Catalog Overlay */}
         {showCatalogModal && (
           <div
-            className="absolute inset-0 z-50 bg-[#06080B]/92 backdrop-blur-sm flex items-center justify-center p-4"
+            className="absolute inset-0 z-50 bg-[#06080C]/90 backdrop-blur-sm flex items-center justify-center p-4 ui-modal-backdrop"
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowCatalogModal(false);
             }}
           >
-            <div className="w-full max-w-2xl ob-panel-solid p-5 flex flex-col gap-3 max-h-[86dvh] overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[#28313E] pb-3 shrink-0">
-                <h3 className="font-display text-base font-extrabold uppercase text-[#F1F3F5]">
-                  Full Crate Manifest (96 Chassis)
-                </h3>
+            <div className="w-full max-w-2xl ob-panel-solid overflow-hidden flex flex-col max-h-[86dvh] ui-modal-dialog">
+              <div className="flex items-center justify-between h-14 px-5 bg-[#0E1219] border-b border-[rgba(232,238,246,0.08)] shrink-0">
+                <div className="flex items-center gap-3">
+                  <span className="w-0.5 h-5 rounded-full bg-[#E8A32A]" aria-hidden="true" />
+                  <h3 className="text-base font-semibold text-[#EEF2F7]">
+                    Crate manifest ({SKINS.length} chassis)
+                  </h3>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowCatalogModal(false)}
+                  aria-label="Close crate manifest"
                   className="ob-btn-icon !w-8 !h-8 !min-w-[32px] !min-h-[32px]"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" strokeWidth={1.75} />
                 </button>
               </div>
 
-              <div className="flex-1 ob-scroll scrollbar-thin pr-1 space-y-4">
+              <div className="flex-1 p-4 sm:p-5 ob-scroll scrollbar-thin space-y-4">
                 {(Object.keys(RARITY_CONFIG) as SkinRarity[]).map((rKey) => {
                   const cfg = RARITY_CONFIG[rKey];
                   const raritySkins = SKINS.filter((s) => s.rarity === rKey);
                   return (
-                    <div key={rKey} className="space-y-1.5">
+                    <div key={rKey} className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span
-                          className="font-display text-xs font-extrabold uppercase"
+                          className="text-xs font-medium"
                           style={{ color: cfg.color }}
                         >
                           {cfg.label} ({raritySkins.length})
                         </span>
-                        <span className="font-num text-[11px] text-[#98A3B3]">
+                        <span className="font-num text-xs text-[#6B7687]">
                           {cfg.dropRate}%
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-2">
                         {raritySkins.map((s) => {
                           const owned = unlockedSkinIds.includes(s.id);
                           return (
                             <div
                               key={s.id}
-                              className={`p-2 rounded-lg border flex items-center justify-between gap-1.5 ${
+                              className={`p-2 rounded-lg border flex items-center gap-2 ${
                                 owned
-                                  ? 'bg-[#141921] border-[#333F50]'
-                                  : 'bg-[#0E1218] border-[#222A36] opacity-65'
+                                  ? 'bg-[#19202B] border-[rgba(232,238,246,0.14)]'
+                                  : 'bg-[#0E1219] border-[rgba(232,238,246,0.06)] opacity-70'
                               }`}
                             >
-                              <div className="min-w-0">
-                                <p
-                                  className="font-display text-xs font-bold uppercase truncate"
-                                  style={{ color: cfg.color }}
-                                >
+                              <SnakeAvatar
+                                avatarId={getAvatarIdForSkin(s)}
+                                size={28}
+                                showBorder={false}
+                                showBadge={false}
+                                showGlow={false}
+                                rounded="md"
+                                className="bg-[#0A0D12] shrink-0"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium text-[#EEF2F7] truncate">
                                   {s.name}
                                 </p>
-                                <p className="font-num text-[10px] text-[#98A3B3] uppercase">
+                                <p className="text-[11px] text-[#6B7687] capitalize truncate">
                                   {s.archetype}
                                 </p>
                               </div>
                               {owned && (
-                                <Check className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
+                                <Check className="w-3.5 h-3.5 text-[#38B778] shrink-0" strokeWidth={2} />
                               )}
                             </div>
                           );
@@ -575,13 +595,15 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowCatalogModal(false)}
-                className="ob-btn ob-btn-secondary w-full !min-h-[38px] text-xs shrink-0"
-              >
-                Back to Crate
-              </button>
+              <div className="px-5 py-3 bg-[#0E1219] border-t border-[rgba(232,238,246,0.08)] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowCatalogModal(false)}
+                  className="ob-btn ob-btn-secondary w-full !h-9 text-xs"
+                >
+                  Back to crate
+                </button>
+              </div>
             </div>
           </div>
         )}

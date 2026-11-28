@@ -63,40 +63,41 @@ export const TauntsModal: React.FC<TauntsModalProps> = ({
   return (
     <ModalShell
       id="taunts-modal"
-      title="Combat Taunts"
-      subtitle="Broadcast callouts in-arena via the Taunts bar or keys 1–6"
-      badge={`${EMOTES.length} READY`}
-      icon={<MessageSquare className="w-5 h-5" />}
+      title="Combat taunts"
+      badge={`${EMOTES.length} ready`}
+      icon={<MessageSquare className="w-4 h-4" strokeWidth={1.75} />}
       maxWidthClass="max-w-xl"
       onClose={onClose}
       footer={
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-[#98A3B3] truncate">Hotkeys 1–6 trigger callouts live.</span>
+          <span className="text-xs text-[#6B7687] truncate">
+            Press keys 1–6 during a match to trigger live.
+          </span>
           <button
             type="button"
             onClick={onClose}
-            className="ob-btn ob-btn-primary !min-h-[36px] !px-4 text-xs shrink-0"
+            className="ob-btn ob-btn-primary chamfer-sm !h-9 !px-4 text-xs shrink-0"
           >
-            Confirm
+            Done
           </button>
         </div>
       }
     >
-      {/* Broadcast Preview Bar */}
-      <div className="px-4 py-3 bg-[#090C10] border-b border-[#28313E] flex items-center justify-center min-h-[56px] shrink-0">
+      {/* Broadcast Preview Strip */}
+      <div className="px-4 py-3 bg-[#0A0D12] border-b border-[rgba(232,238,246,0.08)] flex items-center justify-center min-h-[52px] shrink-0">
         {activePreview ? (
-          <div className="px-3.5 py-1.5 rounded-lg bg-[#141921] border border-[#F5A623] flex items-center gap-2.5">
-            <Radio className="w-4 h-4 text-[#F5A623] shrink-0" />
-            <span className="font-display text-sm font-extrabold uppercase tracking-wider text-[#F1F3F5]">
+          <div className="px-3.5 py-1.5 rounded-md bg-[#19202B] border border-[#E8A32A]/60 flex items-center gap-2.5">
+            <Radio className="w-3.5 h-3.5 text-[#E8A32A] shrink-0" strokeWidth={1.75} />
+            <span className="text-sm font-medium text-[#EEF2F7]">
               {activePreview.label}
             </span>
-            <span className="font-num text-[10px] font-bold text-[#F5A623] uppercase">
-              TRANSMITTING
+            <span className="text-[11px] font-medium text-[#E8A32A]">
+              Live
             </span>
           </div>
         ) : (
-          <span className="text-xs text-[#98A3B3]">
-            Select any taunt card below to preview its radio cue
+          <span className="text-xs text-[#6B7687]">
+            Select any taunt below to preview its callout
           </span>
         )}
       </div>
@@ -112,43 +113,45 @@ export const TauntsModal: React.FC<TauntsModalProps> = ({
             <div
               key={emote.id}
               onClick={(e) => handleTestTaunt(emote.id, e)}
-              className={`p-3.5 rounded-xl border flex flex-col justify-between gap-3 cursor-pointer transition-colors ${
+              className={`relative p-3.5 rounded-lg border flex flex-col justify-between gap-3 cursor-pointer transition-colors overflow-hidden ${
                 isEquipped
-                  ? 'border-[#F5A623] bg-[#1D1810]'
+                  ? 'border-[#E8A32A]/70 bg-[#19202B]'
                   : isTesting
-                  ? 'border-[#3B4758] bg-[#1B222C]'
-                  : 'border-[#28313E] bg-[#141921] hover:border-[#3B4758]'
+                  ? 'border-[rgba(232,238,246,0.18)] bg-[#19202B]/80'
+                  : 'border-[rgba(232,238,246,0.08)] bg-[#11161E] hover:border-[rgba(232,238,246,0.16)]'
               }`}
             >
+              {isEquipped && (
+                <span className="absolute inset-y-0 left-0 w-0.5 bg-[#E8A32A]" aria-hidden="true" />
+              )}
+
               <div className="flex items-center justify-between gap-2">
-                <span className="font-display text-sm font-extrabold uppercase tracking-wide text-[#F1F3F5] truncate">
+                <span className="text-sm font-medium text-[#EEF2F7] truncate">
                   {cleanLabel}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-[#0B0F13] border border-[#28313E] font-num text-[10px] font-bold text-[#98A3B3] shrink-0">
-                  KEY {idx + 1}
-                </span>
+                <span className="ui-keycap shrink-0">{idx + 1}</span>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#222A36]">
+              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[rgba(232,238,246,0.08)]">
                 <button
                   type="button"
                   onClick={(e) => handleTestTaunt(emote.id, e)}
-                  className="ob-btn ob-btn-ghost !min-h-[32px] !px-2.5 text-[11px]"
+                  className="ob-btn ob-btn-ghost !h-8 !px-2.5 text-xs"
                 >
-                  <Volume2 className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
+                  <Volume2 className="w-3.5 h-3.5 text-[#99A4B3] shrink-0" strokeWidth={1.75} />
                   <span>Preview</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={(e) => handleEquipTaunt(emote.id, e)}
-                  className={`ob-btn !min-h-[32px] !px-3 text-[11px] ${
+                  className={`ob-btn !h-8 !px-3 text-xs ${
                     isEquipped ? 'ob-btn-primary' : 'ob-btn-secondary'
                   }`}
                 >
                   {isEquipped ? (
                     <>
-                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                       <span>Primary</span>
                     </>
                   ) : (

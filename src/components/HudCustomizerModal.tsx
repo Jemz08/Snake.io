@@ -35,13 +35,13 @@ type SelectedElementKey =
   | 'statsBar';
 
 const ELEMENT_LABELS: Record<SelectedElementKey, string> = {
-  joystick: 'Movement Joystick',
-  firePad: 'Aim & Fire Pad',
-  boostBtn: 'Boost Trigger',
-  abilityBtn: 'Active Ability',
-  weaponGauge: 'Ammo Gauge',
-  minimap: 'Radar Minimap',
-  statsBar: 'Vital Stats Bar',
+  joystick: 'Movement joystick',
+  firePad: 'Aim & fire pad',
+  boostBtn: 'Boost trigger',
+  abilityBtn: 'Active ability',
+  weaponGauge: 'Weapon strip',
+  minimap: 'Radar minimap',
+  statsBar: 'Vital stats bar',
 };
 
 export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
@@ -149,16 +149,16 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
   const currentItem = config[selectedKey];
 
   const itemClass = (key: SelectedElementKey) =>
-    `absolute cursor-move border-2 flex flex-col items-center justify-center transition-colors ${
+    `absolute cursor-move border flex flex-col items-center justify-center transition-colors ${
       selectedKey === key
-        ? 'bg-[#F5A623]/20 border-[#F5A623] text-[#F1F3F5] z-20'
-        : 'bg-[#141921]/90 border-[#333F50] text-[#98A3B3] z-10'
+        ? 'bg-[#19202B] border-[#E8A32A] text-[#EEF2F7] z-20'
+        : 'bg-[#11161E]/90 border-[rgba(232,238,246,0.16)] text-[#99A4B3] z-10'
     }`;
 
   return (
     <div
       id="hud-customizer-modal"
-      className="fixed inset-0 bg-[#0B0F13]/96 z-50 flex flex-col select-none text-[#F1F3F5]"
+      className="fixed inset-0 bg-[#0A0D12]/96 z-50 flex flex-col select-none text-[#EEF2F7]"
       style={{
         paddingTop: 'env(safe-area-inset-top, 0px)',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
@@ -167,18 +167,19 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-[#0F1319] border-b border-[#28313E] shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-[#1B222C] border border-[#333F50] flex items-center justify-center text-[#F5A623] shrink-0">
-            <Sliders className="w-4 h-4" />
+      {/* Top Header — 56px consistent dialog bar with 2px gold notch */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 min-h-14 py-2 bg-[#0E1219] border-b border-[rgba(232,238,246,0.08)] shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-0.5 h-5 rounded-full bg-[#E8A32A] shrink-0" aria-hidden="true" />
+          <div className="w-7 h-7 rounded-md bg-[#19202B] border border-[rgba(232,238,246,0.08)] flex items-center justify-center text-[#99A4B3] shrink-0">
+            <Sliders className="w-4 h-4" strokeWidth={1.75} />
           </div>
           <div className="min-w-0">
-            <h2 className="font-display font-extrabold text-base sm:text-lg uppercase tracking-wide leading-none truncate">
-              HUD &amp; Controls Layout
+            <h2 className="text-base font-semibold text-[#EEF2F7] leading-tight truncate">
+              HUD layout
             </h2>
-            <p className="text-xs text-[#98A3B3] truncate mt-0.5 hidden sm:block">
-              Tap any control to tune scale, opacity, and visibility
+            <p className="text-xs text-[#6B7687] truncate hidden sm:block">
+              Drag controls to reposition, or pinch to scale
             </p>
           </div>
         </div>
@@ -187,50 +188,47 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
           <button
             type="button"
             onClick={handleReset}
-            className="ob-btn ob-btn-secondary !min-h-[36px] !px-3 text-xs"
+            className="ob-btn ob-btn-secondary !h-9 !px-3 text-xs"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
             <span className="hidden xs:inline">Reset</span>
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="ob-btn ob-btn-primary !min-h-[36px] !px-3.5 text-xs"
+            className="ob-btn ob-btn-primary chamfer-sm !h-9 !px-3.5 text-xs"
           >
-            <Check className="w-4 h-4" />
+            <Check className="w-4 h-4" strokeWidth={2} />
             <span>Save</span>
           </button>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close HUD Editor"
-            className="ob-btn-icon !w-9 !h-9 !min-w-[36px] !min-h-[36px]"
+            aria-label="Close HUD editor"
+            className="ob-btn-icon"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
       </div>
 
-      {/* Interactive Stage Preview */}
+      {/* Interactive Stage Preview — Clean architectural arena surface */}
       <div
         ref={containerRef}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        className="relative flex-1 min-h-0 bg-[#090C10] overflow-hidden border border-dashed border-[#333F50] m-2 sm:m-3 rounded-xl"
+        className="relative flex-1 min-h-0 bg-[#0A0D12] overflow-hidden border border-[rgba(232,238,246,0.1)] m-3 rounded-lg"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(232,238,246,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(232,238,246,0.03) 1px, transparent 1px)',
+          backgroundSize: '40px 40px',
+        }}
       >
-        <div
-          className="absolute inset-0 opacity-20 pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, #4B5A70 1px, transparent 0)',
-            backgroundSize: '24px 24px',
-          }}
-        />
-
         {/* Stats Bar */}
         <div
           id="hud-edit-stats"
           onPointerDown={(e) => handlePointerDown('statsBar', e)}
-          className={`${itemClass('statsBar')} rounded-lg px-3 py-1.5 flex-row gap-1.5`}
+          className={`${itemClass('statsBar')} rounded-md px-3 py-1.5 flex-row gap-1.5`}
           style={{
             left: `${config.statsBar.x}%`,
             top: `${config.statsBar.y}%`,
@@ -238,15 +236,15 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
             opacity: config.statsBar.visible ? config.statsBar.opacity : 0.25,
           }}
         >
-          <Move className="w-3.5 h-3.5 text-[#F5A623]" />
-          <span className="font-display text-xs font-bold uppercase whitespace-nowrap">Stats Bar</span>
+          <Move className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
+          <span className="text-xs font-medium whitespace-nowrap">Stats bar</span>
         </div>
 
         {/* Minimap */}
         <div
           id="hud-edit-minimap"
           onPointerDown={(e) => handlePointerDown('minimap', e)}
-          className={`${itemClass('minimap')} rounded-xl`}
+          className={`${itemClass('minimap')} rounded-lg`}
           style={{
             left: `${config.minimap.x}%`,
             top: `${config.minimap.y}%`,
@@ -256,15 +254,15 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
             height: Math.round(92 * config.minimap.scale),
           }}
         >
-          <Compass className="w-6 h-6 text-[#F5A623] mb-0.5" />
-          <span className="font-num text-[10px] font-bold">RADAR</span>
+          <Compass className="w-5 h-5 text-[#99A4B3] mb-0.5" strokeWidth={1.75} />
+          <span className="text-[11px] font-medium">Radar</span>
         </div>
 
         {/* Weapon Gauge */}
         <div
           id="hud-edit-weapon"
           onPointerDown={(e) => handlePointerDown('weaponGauge', e)}
-          className={`${itemClass('weaponGauge')} rounded-xl px-2.5 py-2`}
+          className={`${itemClass('weaponGauge')} rounded-lg px-2.5 py-2`}
           style={{
             left: `${config.weaponGauge.x}%`,
             top: `${config.weaponGauge.y}%`,
@@ -272,8 +270,8 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
             opacity: config.weaponGauge.visible ? config.weaponGauge.opacity : 0.25,
           }}
         >
-          <Zap className="w-4 h-4 text-[#F5A623] mb-0.5" />
-          <span className="font-num text-[10px] font-bold whitespace-nowrap">AMMO</span>
+          <Zap className="w-4 h-4 text-[#99A4B3] mb-0.5" strokeWidth={1.75} />
+          <span className="text-[11px] font-medium whitespace-nowrap">Weapon</span>
         </div>
 
         {/* Joystick */}
@@ -290,9 +288,9 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
             height: Math.round(96 * config.joystick.scale),
           }}
         >
-          <span className="font-num text-[11px] font-bold">JOY</span>
+          <span className="text-xs font-medium">Stick</span>
           {config.isFloatingJoystick && (
-            <span className="absolute -top-6 px-1.5 py-0.5 rounded bg-[#141921] border border-[#F5A623]/60 font-num text-[9px] text-[#F5A623] uppercase whitespace-nowrap">
+            <span className="absolute -top-6 px-1.5 py-0.5 rounded bg-[#11161E] border border-[#E8A32A]/50 text-[10px] font-medium text-[#E8A32A] whitespace-nowrap">
               Floating
             </span>
           )}
@@ -312,15 +310,15 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
             height: Math.round(92 * config.firePad.scale),
           }}
         >
-          <Crosshair className="w-5 h-5 text-[#F5A623] mb-0.5" />
-          <span className="font-num text-[9px] font-bold">AIM</span>
+          <Crosshair className="w-5 h-5 text-[#99A4B3] mb-0.5" strokeWidth={1.75} />
+          <span className="text-[11px] font-medium">Aim</span>
         </div>
 
         {/* Boost */}
         <div
           id="hud-edit-boost"
           onPointerDown={(e) => handlePointerDown('boostBtn', e)}
-          className={`${itemClass('boostBtn')} rounded-xl`}
+          className={`${itemClass('boostBtn')} rounded-lg`}
           style={{
             left: `${config.boostBtn.x}%`,
             top: `${config.boostBtn.y}%`,
@@ -330,8 +328,8 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
             height: Math.round(58 * config.boostBtn.scale),
           }}
         >
-          <Flame className="w-5 h-5 text-[#F5A623]" />
-          <span className="font-num text-[9px] font-bold">BOOST</span>
+          <Flame className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
+          <span className="text-[10px] font-medium mt-0.5">Boost</span>
         </div>
 
         {/* Ability */}
@@ -339,7 +337,7 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
           <div
             id="hud-edit-ability"
             onPointerDown={(e) => handlePointerDown('abilityBtn', e)}
-            className={`${itemClass('abilityBtn')} rounded-xl`}
+            className={`${itemClass('abilityBtn')} rounded-lg`}
             style={{
               left: `${config.abilityBtn.x}%`,
               top: `${config.abilityBtn.y}%`,
@@ -349,20 +347,20 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
               height: Math.round(58 * config.abilityBtn.scale),
             }}
           >
-            <Sparkles className="w-5 h-5 text-[#F5A623]" />
-            <span className="font-num text-[9px] font-bold">SKILL</span>
+            <Sparkles className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
+            <span className="text-[10px] font-medium mt-0.5">Skill</span>
           </div>
         )}
       </div>
 
-      {/* Bottom Inspector Controls — Responsive Wrap */}
-      <div className="bg-[#0F1319] border-t border-[#28313E] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex flex-wrap items-center gap-2.5">
+      {/* Bottom Inspector Controls */}
+      <div className="bg-[#0E1219] border-t border-[rgba(232,238,246,0.08)] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3">
           <div>
-            <span className="font-num text-[10px] text-[#98A3B3] uppercase block leading-none">
-              Selected Control
+            <span className="text-[11px] text-[#6B7687] block leading-none">
+              Selected control
             </span>
-            <span className="font-display text-sm font-extrabold uppercase text-[#F5A623]">
+            <span className="text-sm font-medium text-[#E8A32A]">
               {ELEMENT_LABELS[selectedKey]}
             </span>
           </div>
@@ -375,9 +373,13 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
                 [selectedKey]: { ...prev[selectedKey], visible: !prev[selectedKey].visible },
               }))
             }
-            className="ob-btn ob-btn-secondary !min-h-[34px] !px-2.5 text-xs"
+            className="ob-btn ob-btn-secondary !h-8 !px-2.5 text-xs"
           >
-            {currentItem.visible ? <Eye className="w-3.5 h-3.5 text-[#22C55E]" /> : <EyeOff className="w-3.5 h-3.5 text-[#98A3B3]" />}
+            {currentItem.visible ? (
+              <Eye className="w-3.5 h-3.5 text-[#38B778]" strokeWidth={1.75} />
+            ) : (
+              <EyeOff className="w-3.5 h-3.5 text-[#6B7687]" strokeWidth={1.75} />
+            )}
             <span>{currentItem.visible ? 'Visible' : 'Hidden'}</span>
           </button>
 
@@ -387,9 +389,13 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
               onClick={() =>
                 setConfig((prev) => ({ ...prev, isFloatingJoystick: !prev.isFloatingJoystick }))
               }
-              className="ob-btn ob-btn-secondary !min-h-[34px] !px-2.5 text-xs border-[#F5A623]/45 text-[#F5A623]"
+              className="ob-btn ob-btn-secondary !h-8 !px-2.5 text-xs"
             >
-              {config.isFloatingJoystick ? <Waves className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+              {config.isFloatingJoystick ? (
+                <Waves className="w-3.5 h-3.5 text-[#E8A32A]" strokeWidth={1.75} />
+              ) : (
+                <Pin className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
+              )}
               <span>{config.isFloatingJoystick ? 'Floating' : 'Fixed'}</span>
             </button>
           )}
@@ -397,7 +403,7 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
 
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2">
-            <span className="font-num text-[11px] font-bold text-[#98A3B3] uppercase">Scale</span>
+            <span className="text-xs text-[#99A4B3]">Scale</span>
             <input
               type="range"
               min="0.6"
@@ -413,13 +419,13 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
               }}
               className="w-28 sm:w-36 ob-range"
             />
-            <span className="font-num text-xs font-bold text-[#F1F3F5] w-10 text-right">
+            <span className="font-num text-xs font-medium text-[#EEF2F7] w-10 text-right">
               {Math.round(currentItem.scale * 100)}%
             </span>
           </label>
 
           <label className="flex items-center gap-2">
-            <span className="font-num text-[11px] font-bold text-[#98A3B3] uppercase">Opacity</span>
+            <span className="text-xs text-[#99A4B3]">Opacity</span>
             <input
               type="range"
               min="0.35"
@@ -435,7 +441,7 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
               }}
               className="w-24 sm:w-32 ob-range"
             />
-            <span className="font-num text-xs font-bold text-[#F1F3F5] w-10 text-right">
+            <span className="font-num text-xs font-medium text-[#EEF2F7] w-10 text-right">
               {Math.round(currentItem.opacity * 100)}%
             </span>
           </label>

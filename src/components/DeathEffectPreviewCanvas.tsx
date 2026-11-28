@@ -300,13 +300,13 @@ export const DeathEffectPreviewCanvas: React.FC<DeathEffectPreviewCanvasProps> =
     <div
       id={`death-effect-preview-${effect.id}`}
       onClick={() => triggerRef.current?.(true)}
-      className="relative w-full h-44 sm:h-52 ob-panel-inset ob-reticle-corners overflow-hidden cursor-pointer group"
+      className="relative w-full h-44 sm:h-52 ob-panel-inset overflow-hidden cursor-pointer"
       title="Tap to trigger blast & audio preview"
     >
       <canvas ref={canvasRef} width={340} height={200} className="w-full h-full block" />
-      <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between font-num text-[10px] text-[#98A3B3] bg-[#0B0F13]/90 px-2.5 py-1 rounded-md border border-[#28313E] pointer-events-none">
-        <span>TAP TO PREVIEW</span>
-        <span className="text-[#F5A623] font-bold">{effect.particleCount} PARTICLES</span>
+      <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[11px] text-[#99A4B3] bg-[#0A0D12]/88 px-2.5 py-1 rounded-md border border-[rgba(232,238,246,0.08)] pointer-events-none">
+        <span>Tap to preview</span>
+        <span className="font-num text-[#E8A32A] font-medium">{effect.particleCount} particles</span>
       </div>
     </div>
   );

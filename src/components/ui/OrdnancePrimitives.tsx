@@ -15,12 +15,13 @@ interface ModalShellProps {
   onClose: () => void;
   closeDisabled?: boolean;
   maxWidthClass?: string;
+  accentColor?: string;
   children: React.ReactNode;
 }
 
 /**
- * Unified Ordnance Bay modal frame — guarantees consistent header height,
- * safe-area padding, non-clipping close button, and clean inner scrolling across all screen sizes.
+ * Unified Arena Dialog Shell — Forged Slate-Obsidian surface with signature 2px
+ * registration notch, consistent 56px header, quiet 8% hairlines, and safe-area padding.
  */
 export const ModalShell: React.FC<ModalShellProps> = ({
   id,
@@ -33,6 +34,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   onClose,
   closeDisabled = false,
   maxWidthClass = 'max-w-3xl',
+  accentColor = '#E8A32A',
   children,
 }) => {
   useEffect(() => {
@@ -49,12 +51,12 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   return (
     <div
       id={id}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06080B]/85 backdrop-blur-sm select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06080C]/84 backdrop-blur-sm select-none ui-modal-backdrop"
       style={{
-        paddingTop: 'max(10px, env(safe-area-inset-top, 10px))',
-        paddingRight: 'max(10px, env(safe-area-inset-right, 10px))',
-        paddingBottom: 'max(10px, env(safe-area-inset-bottom, 10px))',
-        paddingLeft: 'max(10px, env(safe-area-inset-left, 10px))',
+        paddingTop: 'max(12px, env(safe-area-inset-top, 12px))',
+        paddingRight: 'max(12px, env(safe-area-inset-right, 12px))',
+        paddingBottom: 'max(12px, env(safe-area-inset-bottom, 12px))',
+        paddingLeft: 'max(12px, env(safe-area-inset-left, 12px))',
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !closeDisabled) {
@@ -64,35 +66,35 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       }}
     >
       <div
-        className={`relative w-full ${maxWidthClass} ob-panel-solid flex flex-col max-h-[92dvh] overflow-hidden text-[#F1F3F5]`}
+        className={`relative w-full ${maxWidthClass} ob-panel-solid flex flex-col max-h-[90dvh] overflow-hidden text-[#EEF2F7] ui-modal-dialog`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Accent Rail */}
-        <div className="h-[2px] w-full bg-[#28313E] shrink-0">
-          <div className="h-full w-24 bg-[#F5A623]" />
-        </div>
-
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5 border-b border-[#28313E] bg-[#0F1319] shrink-0 min-w-0">
+        {/* Header — 56px clean bar with signature 2px vertical registration notch */}
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-5 h-14 border-b border-[rgba(232,238,246,0.08)] bg-[#0E1219] shrink-0 min-w-0">
           <div className="flex items-center gap-3 min-w-0 flex-1">
+            <span
+              className="w-0.5 h-5 rounded-full shrink-0"
+              style={{ backgroundColor: accentColor }}
+              aria-hidden="true"
+            />
             {icon && (
-              <div className="w-9 h-9 rounded-lg bg-[#1B222C] border border-[#333F50] flex items-center justify-center shrink-0 overflow-hidden text-[#F5A623]">
+              <div className="w-7 h-7 rounded-md bg-[#19202B] border border-[rgba(232,238,246,0.08)] flex items-center justify-center shrink-0 overflow-hidden text-[#99A4B3]">
                 {icon}
               </div>
             )}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 min-w-0">
-                <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-wide uppercase text-[#F1F3F5] truncate leading-tight">
+                <h2 className="text-base sm:text-lg font-semibold text-[#EEF2F7] truncate leading-tight">
                   {title}
                 </h2>
                 {badge && (
-                  <span className="shrink-0 px-2 py-0.5 rounded bg-[#F5A623]/15 border border-[#F5A623]/40 text-[#F5A623] font-num text-[11px] font-bold uppercase leading-none">
+                  <span className="shrink-0 font-num text-xs font-medium text-[#99A4B3]">
                     {badge}
                   </span>
                 )}
               </div>
               {subtitle && (
-                <p className="text-xs text-[#98A3B3] truncate mt-0.5 leading-snug">
+                <p className="text-xs text-[#6B7687] truncate leading-snug">
                   {subtitle}
                 </p>
               )}
@@ -110,9 +112,9 @@ export const ModalShell: React.FC<ModalShellProps> = ({
               }}
               aria-label={`Close ${title}`}
               title="Close"
-              className="ob-btn-icon hover:border-[#E5484D]/70 hover:text-white disabled:opacity-35"
+              className="ob-btn-icon disabled:opacity-35"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         </div>
@@ -122,9 +124,9 @@ export const ModalShell: React.FC<ModalShellProps> = ({
           {children}
         </div>
 
-        {/* Footer */}
+        {/* Optional Action Footer */}
         {footer && (
-          <div className="px-4 py-2.5 sm:px-5 sm:py-3 border-t border-[#28313E] bg-[#0F1319] shrink-0">
+          <div className="px-4 py-3 sm:px-5 border-t border-[rgba(232,238,246,0.08)] bg-[#0E1219] shrink-0">
             {footer}
           </div>
         )}
@@ -139,7 +141,7 @@ interface ModeEmblemProps {
   className?: string;
 }
 
-export const ModeEmblem: React.FC<ModeEmblemProps> = ({ mode, size = 28, className = '' }) => (
+export const ModeEmblem: React.FC<ModeEmblemProps> = ({ mode, size = 24, className = '' }) => (
   <img
     src={MODE_ICON_URLS[mode]}
     alt=""
@@ -158,7 +160,7 @@ interface WeaponArtworkProps {
   className?: string;
 }
 
-export const WeaponArtwork: React.FC<WeaponArtworkProps> = ({ weapon, size = 28, className = '' }) => (
+export const WeaponArtwork: React.FC<WeaponArtworkProps> = ({ weapon, size = 24, className = '' }) => (
   <img
     src={WEAPON_ICON_URLS[weapon]}
     alt=""
