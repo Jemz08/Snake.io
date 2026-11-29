@@ -456,7 +456,7 @@ export const SKINS: SkinDef[] = [
     pattern: 'gold',
     headDetail: 'dual-cannon',
     specialAura: 'Auric Armor Gleam',
-    description: 'Elite royal prestige armor forged with reinforced auric alloy and twin cannons.',
+    description: 'Elite royal prestige chassis forged with reinforced auric alloy and twin overdrive vents.',
   },
   {
     id: 'robot-titan',
@@ -473,7 +473,7 @@ export const SKINS: SkinDef[] = [
     pattern: 'mecha',
     headDetail: 'mecha-visor-antennas',
     specialAura: 'High-Voltage Discharge',
-    description: 'Military-grade cybernetic CyberSnake armed with hydraulic comms antennas and sweeping laser visor.',
+    description: 'Military-grade cybernetic serpent built with hydraulic stabilizer fins and sweeping sensor visor.',
   },
   {
     id: 'robot-dreadnought',
@@ -884,7 +884,7 @@ export const SKINS: SkinDef[] = [
     pattern: 'frost',
     headDetail: 'frost-horns',
     specialAura: 'Crystalline Glaze',
-    description: 'Cryogenic beast leaving a sub-zero rime ice trail that slows pursuers, stacking freeze on bullet impacts.',
+    description: 'Cryogenic beast projecting a sub-zero Frost Field that chills and slows nearby challengers.',
   },
   {
     id: 'frost-leviathan',
@@ -991,7 +991,7 @@ export const SKINS: SkinDef[] = [
     pattern: 'venom',
     headDetail: 'venom-fangs',
     specialAura: 'Neurotoxin Miasma',
-    description: 'Noxious serpent whose bullets deal lethal damage over time (DoT) while leaving a toxic ground trail.',
+    description: 'Noxious serpent deploying a corrosive Toxic Trail that drains pursuers and cuts off pursuit lanes.',
   },
   {
     id: 'venom-cobra-king',
@@ -1633,7 +1633,7 @@ export const SKINS: SkinDef[] = [
     pattern: 'crystal',
     headDetail: 'crystal-facets',
     specialAura: 'Prismatic Refraction Gleam',
-    description: 'Heavy armored crystal tank with fortified hitpoints and prismatic facets that reflect enemy bullets.',
+    description: 'Armored crystal serpent raising a prismatic Crystal Shield that deflects impacts and glancing body crashes.',
   },
   {
     id: 'crystal-diamond',

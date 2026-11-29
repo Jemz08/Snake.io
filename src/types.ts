@@ -1,20 +1,48 @@
-export type WeaponType = 'grenade' | 'pistol' | 'ar' | 'sniper' | null;
+export type SnakeArchetype =
+  | 'angel'
+  | 'devil'
+  | 'blackhole'
+  | 'robot'
+  | 'dragon'
+  | 'cyber'
+  | 'phoenix'
+  | 'frost'
+  | 'venom'
+  | 'storm'
+  | 'phantom'
+  | 'vampire'
+  | 'chrono'
+  | 'ninja'
+  | 'crystal'
+  | 'alien';
 
-export interface WeaponDef {
-  id: WeaponType;
-  name: string;
-  ammo: number;
-  range: number;
-  speed: number;
-  fireCooldown: number; // ms
-  damage: number;
-  blastRadius?: number;
-  isExplosive?: boolean;
-  color: string;
-  glowColor: string;
-  description: string;
-  badge: string;
-}
+export type ArenaThemeId =
+  | 'mystic_forest'
+  | 'cosmic_void'
+  | 'frozen_realm'
+  | 'volcanic_arena'
+  | 'ancient_ruins'
+  | 'cybernetic_arena';
+
+export type KillCause = 'cutoff' | 'ability' | 'hazard' | 'boss';
+
+export type SkillIconKey =
+  | 'angel_dash'
+  | 'devil_rage'
+  | 'void_blink'
+  | 'robot_overdrive'
+  | 'dragon_breath'
+  | 'cyber_pulse'
+  | 'phoenix_rebirth'
+  | 'frost_field'
+  | 'venom_trail'
+  | 'storm_strike'
+  | 'phantom_phase'
+  | 'vampire_hunt'
+  | 'chrono_warp'
+  | 'ninja_clone'
+  | 'crystal_shield'
+  | 'alien_gravity';
 
 export interface SnakeSegment {
   x: number;
@@ -31,20 +59,19 @@ export interface Snake {
   y: number;
   angle: number;
   targetAngle: number;
+  turnRate?: number; // Live angular velocity for natural banking & turn animation
   speed: number;
   baseSpeed: number;
   boostSpeed: number;
   length: number;
   targetLength: number;
+  growthLevel?: number;
   score: number;
   kills: number;
   hp: number;
   maxHp: number;
   isDead: boolean;
   segments: SnakeSegment[];
-  weapon: WeaponType;
-  ammo: number;
-  lastFireTime: number;
   isBoosting: boolean;
   color: string;
   accentColor: string;
@@ -55,51 +82,59 @@ export interface Snake {
   maxX?: number;
   minY?: number;
   maxY?: number;
-  // Shield Defense System
+  // Shield Defense System (Arena Energy Orbs)
   shieldHp?: number;
   maxShieldHp?: number;
   shieldTimer?: number;
-  // Weapon Aiming & Laser Targeting fields (mounted at back of head)
-  aimAngle?: number;
-  isAiming?: boolean;
-  targetLockedSnakeId?: string | null;
-  laserLockPoint?: { x: number; y: number } | null;
   // Bot AI fields
   botTargetX?: number;
   botTargetY?: number;
   botTurnTimer?: number;
-  botFireTimer?: number;
+  botBoostTimer?: number;
+  botIntent?: 'forage' | 'hunt' | 'evade' | 'cutoff';
   invincibleTimer?: number;
+  // Animation & Feedback Timers (in seconds)
+  spawnAnimTimer?: number;
+  hitFlashTimer?: number;
+  levelUpPulseTimer?: number;
+  abilityStartFlash?: number;
+  abilityEndFlash?: number;
+  nearMissCooldown?: number;
+  killStreak?: number;
+  killStreakTimer?: number;
   // Archetype Active & Passive Ability State
-  abilityCooldownTimer?: number; // Countdown in seconds until active ability ready (0 = ready)
+  abilityCooldownTimer?: number; // Countdown in seconds until signature skill ready (0 = ready)
   abilityActiveTimer?: number; // Active duration timer in seconds
-  abilityLevel?: number; // 1 or 2 (Lv.2 style upgrade unlocked)
-  // Passive combat modifiers
-  soulHarvestBonusDamage?: number; // Devil passive (+5% per kill)
-  lastDamageTakenTime?: number; // Angel passive (out of combat health regen)
-  autoRepairTimer?: number; // Robot passive (repair tick timer)
-  isOverheated?: boolean; // Robot active penalty timer
+  abilityLevel?: number;
+  // Signature Skill State Fields
+  soulHarvestBonus?: number; // Devil kill momentum bonus
+  lastDamageTakenTime?: number; // Angel Grace out-of-combat regen
+  autoRepairTimer?: number; // Robot passive nanite repair timer
+  isOverheated?: boolean; // Robot Overdrive post-boost cooling state
   overheatTimer?: number;
-  isWeaponJammed?: boolean; // Cyber passive weapon jam on attacker
-  weaponJammedTimer?: number;
-  // Glitch decoy afterimage coordinates
-  decoyX?: number;
-  decoyY?: number;
-  decoyTimer?: number;
-  decoyAngle?: number;
-  // New Archetype fields
-  hasRevived?: boolean; // Phoenix rebirth once per match
-  trailDropTimer?: number; // Timer for dropping fire/ice/toxic trails
-  freezeLevel?: number; // Frost stack (0 to 5)
+  empDisruptTimer?: number; // Cyber Pulse Wave turn/boost disruption on victims
+  stunTimer?: number; // Storm Thunder Strike shock slow on victims
+  chronoSlowTimer?: number; // Chrono Time Warp dilation slow on victims
+  burnTimer?: number; // Dragon Breath / Infernal Rage scorch DoT
+  burnAttackerId?: string;
+  hasRevived?: boolean; // Phoenix Rebirth (once per match)
+  trailDropTimer?: number; // Venom Toxic Trail / Phoenix ember emission
+  freezeLevel?: number; // Frost Field chill stacks (0..5)
   freezeTimer?: number;
   poisonTimer?: number; // Venom DoT timer
   poisonDamagePerSec?: number;
   poisonAttackerId?: string;
-  isPhasing?: boolean; // Phantom phase through obstacles
-  chronoBubbleActive?: boolean; // Chrono slow bubble
-  smokeEscapeTimer?: number; // Ninja smoke bomb escape invisibility
-  ninjaSlashCooldown?: number; // Ninja melee dash-slash cooldown
-  isReflecting?: boolean; // Crystal bullet reflection
+  isPhasing?: boolean; // Phantom Phase Shift intangibility
+  chronoBubbleActive?: boolean; // Chrono Time Warp active dome
+  cloakTimer?: number; // Ninja Shadow Clone brief invisibility step
+  crystalShieldCharges?: number; // Crystal Shield absorbs 1 lethal crash
+  bloodHuntTargetId?: string | null; // Vampire Blood Hunt locked prey
+  dashAngle?: number; // Angel Celestial Dash heading
+  blinkTelegraphTimer?: number; // Void Blink brief arrival telegraph
+  blinkOriginX?: number;
+  blinkOriginY?: number;
+  blinkTargetX?: number;
+  blinkTargetY?: number;
   // Customization & Visual Flair
   trailId?: TrailType;
   activeEmote?: ActiveEmote | null;
@@ -108,16 +143,78 @@ export interface Snake {
   bossPhase?: 1 | 2 | 3;
   bossAttackTelegraph?: string | null;
   bossAttackTimer?: number;
-  bossLaserAngle?: number;
-  bossLaserActive?: boolean;
-  bossLaserCharging?: boolean;
+  bossShockwaveCharging?: boolean;
   bossVortexActive?: boolean;
+  bossChargeTimer?: number;
   bossCores?: Array<{ id: number; hp: number; maxHp: number; segIndex: number; isDestroyed?: boolean }>;
   // Bounty Hunter attributes
   isBountyTarget?: boolean;
   bountyStars?: number; // 1 to 5
   bountyValue?: number; // Cash bounty
-  bountySurvivalTimer?: number; // Countdown for player surviving as bounty target
+  bountySurvivalTimer?: number;
+}
+
+export interface AbilityZone {
+  id: number;
+  ownerId: string;
+  type:
+    | 'frost_field'
+    | 'gravity_well'
+    | 'thunder_strike'
+    | 'pulse_wave'
+    | 'boss_shockwave'
+    | 'void_rift';
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  duration: number;
+  maxDuration: number;
+  delayTimer?: number; // Telegraph countdown before activation (Thunder Strike / Boss Shockwave)
+  maxDelay?: number;
+  triggered?: boolean;
+  color: string;
+  accentColor: string;
+  strength?: number;
+}
+
+export interface ShadowClone {
+  id: number;
+  ownerId: string;
+  name: string;
+  skinId: string;
+  x: number;
+  y: number;
+  angle: number;
+  speed: number;
+  segments: SnakeSegment[];
+  color: string;
+  accentColor: string;
+  duration: number;
+  maxDuration: number;
+}
+
+export interface CollectingOrb {
+  id: number;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  targetSnakeId: string;
+  color: string;
+  radius: number;
+  isCashCoin?: boolean;
+  elapsed: number;
+  duration: number;
+}
+
+export interface CombatFeedbackBanner {
+  id: number;
+  kind: 'dodge' | 'streak' | 'levelup' | 'skill' | 'rebirth';
+  title: string;
+  detail?: string;
+  color: string;
+  time: number;
 }
 
 export interface ActiveEmote {
@@ -153,18 +250,8 @@ export interface FoodItem {
   isSpecial?: boolean;
   isCashCoin?: boolean;
   cashValue?: number;
-  duration?: number; // Lifetime duration in seconds before despawning (2-3s for snake drops)
+  duration?: number;
   maxDuration?: number;
-}
-
-export interface LootItem {
-  id: number;
-  x: number;
-  y: number;
-  type: Exclude<WeaponType, null>;
-  radius: number;
-  pulsePhase: number;
-  bobOffset: number;
 }
 
 export interface ShieldPowerup {
@@ -184,36 +271,16 @@ export interface MapObstacle {
   x: number;
   y: number;
   shape: ObstacleShape;
-  radius?: number; // for circular bunkers / pillars
-  width?: number;  // for rectangular blast barriers
+  radius?: number;
+  width?: number;
   height?: number;
-  rotation?: number; // optional orientation angle
-  label?: string;    // optional tactical readout label
-  type: 'titanium_bunker' | 'forcefield_pillar' | 'blast_barrier';
+  rotation?: number;
+  label?: string;
+  type: 'monolith' | 'runic_pillar' | 'stone_barrier';
   color: string;
   borderColor: string;
   glowColor: string;
-  hitPulse?: number; // visual deflection ripple when blocking bullets
-}
-
-export interface Projectile {
-  id: number;
-  ownerId: string;
-  isPlayer: boolean;
-  weaponType: Exclude<WeaponType, null>;
-  x: number;
-  y: number;
-  startX: number;
-  startY: number;
-  vx: number;
-  vy: number;
-  distanceTraveled: number;
-  maxDistance: number;
-  damage: number;
-  isExplosive: boolean;
-  blastRadius: number;
-  color: string;
-  radius: number;
+  hitPulse?: number;
 }
 
 export interface ExplosionEffect {
@@ -269,6 +336,7 @@ export interface Particle {
     | 'gear'
     | 'fire-trail'
     | 'acid'
+    | 'feather'
     | 'retro-coin'
     | 'retro-ghost'
     | 'retro-voxel'
@@ -301,28 +369,11 @@ export interface KillNotification {
   id: number;
   killer: string;
   victim: string;
-  weapon: WeaponType;
+  cause: KillCause;
+  abilityName?: string;
   time: number;
   rewardCoins?: number;
 }
-
-export type SnakeArchetype =
-  | 'angel'
-  | 'devil'
-  | 'blackhole'
-  | 'robot'
-  | 'dragon'
-  | 'cyber'
-  | 'phoenix'
-  | 'frost'
-  | 'venom'
-  | 'storm'
-  | 'phantom'
-  | 'vampire'
-  | 'chrono'
-  | 'ninja'
-  | 'crystal'
-  | 'alien';
 
 export type SkinRarity = 'common' | 'uncommon' | 'epic' | 'legendary' | 'mythic' | 'secret';
 
@@ -481,9 +532,6 @@ export interface BossRaidInfo {
   coresRemaining: number;
   totalCores: number;
   isEnraged: boolean;
-  laserSweepAngle?: number;
-  laserSweepActive?: boolean;
-  laserSweepCharging?: boolean;
   vortexActive?: boolean;
 }
 
@@ -541,27 +589,25 @@ export interface PlayerProfile {
   unlockedSkinIds: string[];
   selectedDeathEffectId: DeathEffectType;
   unlockedDeathEffectIds: DeathEffectType[];
-  // Profile Picture (Cyber Snake Avatar)
   selectedAvatarId?: string;
   unlockedAvatarIds?: string[];
-  // Feature 3: Customization & Visual Flair
   selectedTrailId?: TrailType;
   unlockedTrailIds?: TrailType[];
-  unlockedTrails?: TrailType[]; // alias for compatibility
+  unlockedTrails?: TrailType[];
   selectedEmoteId?: EmoteType;
   unlockedEmoteIds?: EmoteType[];
-  // Feature 4: Game Modes
   selectedGameMode?: GameMode;
+  selectedArenaTheme?: ArenaThemeId;
   botDifficulty?: BotDifficulty;
   botCount?: number;
   modeHighScores?: Partial<Record<GameMode, number>>;
-  // Feature 5: Progression & Meta-Game
   battlePassXp?: number;
   claimedBattlePassTiers?: number[];
-  claimedPassTiers?: number[]; // alias for compatibility
+  claimedPassTiers?: number[];
   selectedMasteryBadge?: string;
   unlockedMasteryBadges?: string[];
-  totalSniperKills?: number;
+  totalAbilitiesUsed?: number;
+  totalNearMisses?: number;
   totalHordeWavesBeaten?: number;
   totalCoinsEarned?: number;
   totalGamesPlayed?: number;
@@ -576,7 +622,7 @@ export type MissionType =
   | 'play_games'
   | 'kills'
   | 'earn_cash'
-  | 'kills_with_weapon'
+  | 'use_abilities'
   | 'reach_length'
   | 'reach_score';
 
@@ -604,22 +650,19 @@ export interface LeaderboardEntry {
 }
 
 export interface HudElementPosition {
-  x: number; // Percent 0-100 or pixels
-  y: number; // Percent 0-100 or pixels
-  scale: number; // 0.6 to 1.6
-  opacity: number; // 0.3 to 1.0
+  x: number;
+  y: number;
+  scale: number;
+  opacity: number;
   visible?: boolean;
 }
 
 export interface HudLayoutConfig {
   isFloatingJoystick: boolean;
   joystick: HudElementPosition;
-  firePad: HudElementPosition;
   boostBtn: HudElementPosition;
   abilityBtn: HudElementPosition;
-  weaponGauge: HudElementPosition;
   statsBar: HudElementPosition;
   minimap: HudElementPosition;
   leaderboard: HudElementPosition;
 }
-

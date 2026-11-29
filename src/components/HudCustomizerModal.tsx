@@ -8,9 +8,7 @@ import {
   X,
   Move,
   Flame,
-  Crosshair,
   Compass,
-  Zap,
   Sparkles,
   Eye,
   EyeOff,
@@ -27,19 +25,15 @@ interface HudCustomizerModalProps {
 
 type SelectedElementKey =
   | 'joystick'
-  | 'firePad'
   | 'boostBtn'
   | 'abilityBtn'
-  | 'weaponGauge'
   | 'minimap'
   | 'statsBar';
 
 const ELEMENT_LABELS: Record<SelectedElementKey, string> = {
   joystick: 'Movement joystick',
-  firePad: 'Aim & fire pad',
   boostBtn: 'Boost trigger',
-  abilityBtn: 'Active ability',
-  weaponGauge: 'Weapon strip',
+  abilityBtn: 'Signature skill',
   minimap: 'Radar minimap',
   statsBar: 'Vital stats bar',
 };
@@ -50,7 +44,7 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
   onClose,
 }) => {
   const [config, setConfig] = useState<HudLayoutConfig>({ ...initialLayout });
-  const [selectedKey, setSelectedKey] = useState<SelectedElementKey>('firePad');
+  const [selectedKey, setSelectedKey] = useState<SelectedElementKey>('abilityBtn');
   const [activeDragKey, setActiveDragKey] = useState<SelectedElementKey | null>(null);
   const dragStartRef = useRef<{ clientX: number; clientY: number; initX: number; initY: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -119,7 +113,7 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
         e.touches[0].clientY - e.touches[1].clientY
       );
       const ratio = dist / touchDistanceRef.current;
-      const newScale = Math.max(0.6, Math.min(1.5, initialScaleRef.current * ratio));
+      const newScale = Math.max(0.65, Math.min(1.45, initialScaleRef.current * ratio));
       setConfig((prev) => ({
         ...prev,
         [selectedKey]: {
@@ -167,7 +161,6 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Top Header — 56px consistent dialog bar with 2px gold notch */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 min-h-14 py-2 bg-[#0E1219] border-b border-[rgba(232,238,246,0.08)] shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <span className="w-0.5 h-5 rounded-full bg-[#E8A32A] shrink-0" aria-hidden="true" />
@@ -176,10 +169,10 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
           </div>
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-[#EEF2F7] leading-tight truncate">
-              HUD layout
+              Controls layout
             </h2>
             <p className="text-xs text-[#6B7687] truncate hidden sm:block">
-              Drag controls to reposition, or pinch to scale
+              Tap any control to tune scale, opacity, and visibility
             </p>
           </div>
         </div>
@@ -204,7 +197,7 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close HUD editor"
+            aria-label="Close controls editor"
             className="ob-btn-icon"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
@@ -212,17 +205,12 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
         </div>
       </div>
 
-      {/* Interactive Stage Preview — Clean architectural arena surface */}
+      {/* Interactive Stage Preview */}
       <div
         ref={containerRef}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        className="relative flex-1 min-h-0 bg-[#0A0D12] overflow-hidden border border-[rgba(232,238,246,0.1)] m-3 rounded-lg"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(232,238,246,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(232,238,246,0.03) 1px, transparent 1px)',
-          backgroundSize: '40px 40px',
-        }}
+        className="relative flex-1 min-h-0 bg-[#0C1317] overflow-hidden border border-[rgba(232,238,246,0.10)] m-3 rounded-lg"
       >
         {/* Stats Bar */}
         <div
@@ -258,22 +246,6 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
           <span className="text-[11px] font-medium">Radar</span>
         </div>
 
-        {/* Weapon Gauge */}
-        <div
-          id="hud-edit-weapon"
-          onPointerDown={(e) => handlePointerDown('weaponGauge', e)}
-          className={`${itemClass('weaponGauge')} rounded-lg px-2.5 py-2`}
-          style={{
-            left: `${config.weaponGauge.x}%`,
-            top: `${config.weaponGauge.y}%`,
-            transform: 'translate(-50%, -50%)',
-            opacity: config.weaponGauge.visible ? config.weaponGauge.opacity : 0.25,
-          }}
-        >
-          <Zap className="w-4 h-4 text-[#99A4B3] mb-0.5" strokeWidth={1.75} />
-          <span className="text-[11px] font-medium whitespace-nowrap">Weapon</span>
-        </div>
-
         {/* Joystick */}
         <div
           id="hud-edit-joystick"
@@ -296,61 +268,41 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
           )}
         </div>
 
-        {/* Fire Pad */}
-        <div
-          id="hud-edit-firepad"
-          onPointerDown={(e) => handlePointerDown('firePad', e)}
-          className={`${itemClass('firePad')} rounded-full`}
-          style={{
-            left: `${config.firePad.x}%`,
-            top: `${config.firePad.y}%`,
-            transform: 'translate(-50%, -50%)',
-            opacity: config.firePad.visible ? config.firePad.opacity : 0.25,
-            width: Math.round(92 * config.firePad.scale),
-            height: Math.round(92 * config.firePad.scale),
-          }}
-        >
-          <Crosshair className="w-5 h-5 text-[#99A4B3] mb-0.5" strokeWidth={1.75} />
-          <span className="text-[11px] font-medium">Aim</span>
-        </div>
-
         {/* Boost */}
         <div
           id="hud-edit-boost"
           onPointerDown={(e) => handlePointerDown('boostBtn', e)}
-          className={`${itemClass('boostBtn')} rounded-lg`}
+          className={`${itemClass('boostBtn')} rounded-full`}
           style={{
             left: `${config.boostBtn.x}%`,
             top: `${config.boostBtn.y}%`,
             transform: 'translate(-50%, -50%)',
             opacity: config.boostBtn.visible ? config.boostBtn.opacity : 0.25,
-            width: Math.round(58 * config.boostBtn.scale),
-            height: Math.round(58 * config.boostBtn.scale),
+            width: Math.round(62 * config.boostBtn.scale),
+            height: Math.round(62 * config.boostBtn.scale),
           }}
         >
-          <Flame className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
+          <Flame className="w-4 h-4 text-[#E8A32A]" strokeWidth={1.75} />
           <span className="text-[10px] font-medium mt-0.5">Boost</span>
         </div>
 
-        {/* Ability */}
-        {config.abilityBtn && (
-          <div
-            id="hud-edit-ability"
-            onPointerDown={(e) => handlePointerDown('abilityBtn', e)}
-            className={`${itemClass('abilityBtn')} rounded-lg`}
-            style={{
-              left: `${config.abilityBtn.x}%`,
-              top: `${config.abilityBtn.y}%`,
-              transform: 'translate(-50%, -50%)',
-              opacity: config.abilityBtn.visible ? config.abilityBtn.opacity : 0.25,
-              width: Math.round(58 * config.abilityBtn.scale),
-              height: Math.round(58 * config.abilityBtn.scale),
-            }}
-          >
-            <Sparkles className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
-            <span className="text-[10px] font-medium mt-0.5">Skill</span>
-          </div>
-        )}
+        {/* Signature Skill */}
+        <div
+          id="hud-edit-ability"
+          onPointerDown={(e) => handlePointerDown('abilityBtn', e)}
+          className={`${itemClass('abilityBtn')} rounded-full`}
+          style={{
+            left: `${config.abilityBtn.x}%`,
+            top: `${config.abilityBtn.y}%`,
+            transform: 'translate(-50%, -50%)',
+            opacity: config.abilityBtn.visible ? config.abilityBtn.opacity : 0.25,
+            width: Math.round(74 * config.abilityBtn.scale),
+            height: Math.round(74 * config.abilityBtn.scale),
+          }}
+        >
+          <Sparkles className="w-5 h-5 text-[#99A4B3]" strokeWidth={1.75} />
+          <span className="text-[10px] font-medium mt-0.5">Skill</span>
+        </div>
       </div>
 
       {/* Bottom Inspector Controls */}
@@ -406,8 +358,8 @@ export const HudCustomizerModal: React.FC<HudCustomizerModalProps> = ({
             <span className="text-xs text-[#99A4B3]">Scale</span>
             <input
               type="range"
-              min="0.6"
-              max="1.5"
+              min="0.65"
+              max="1.45"
               step="0.05"
               value={currentItem.scale}
               onChange={(e) => {

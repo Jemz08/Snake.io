@@ -25,8 +25,8 @@ export function getTimeUntilNextReset(): { hours: number; minutes: number; secon
 const TEMPLATE_MISSIONS: Omit<DailyMission, 'current' | 'isClaimed'>[] = [
   {
     id: 'play-arena',
-    title: 'Arena Combatant',
-    description: 'Deploy into the cyber arena 3 times',
+    title: 'Arena Contender',
+    description: 'Enter the skill arena 3 times',
     type: 'play_games',
     target: 3,
     rewardCash: 150,
@@ -34,8 +34,8 @@ const TEMPLATE_MISSIONS: Omit<DailyMission, 'current' | 'isClaimed'>[] = [
   },
   {
     id: 'slay-enemies',
-    title: 'Snake Hunter',
-    description: 'Destroy 5 enemy snakes with laser or crashes',
+    title: 'Apex Cutoffs',
+    description: 'Eliminate 5 rival snakes with cutoffs or signature skills',
     type: 'kills',
     target: 5,
     rewardCash: 250,
@@ -44,18 +44,18 @@ const TEMPLATE_MISSIONS: Omit<DailyMission, 'current' | 'isClaimed'>[] = [
   {
     id: 'collect-cash',
     title: 'High Roller',
-    description: 'Collect $200 in cash bounties and gold coins',
+    description: 'Collect $200 in cash bounties and gold orbs',
     type: 'earn_cash',
     target: 200,
     rewardCash: 200,
     iconName: 'Coins',
   },
   {
-    id: 'weapon-slayer',
-    title: 'Heavy Ordinance',
-    description: 'Eliminate 2 enemy snakes using armed weapons',
-    type: 'kills_with_weapon',
-    target: 2,
+    id: 'skill-tactician',
+    title: 'Skill Tactician',
+    description: 'Activate your snake signature ability 8 times',
+    type: 'use_abilities',
+    target: 8,
     rewardCash: 300,
     iconName: 'Zap',
   },
@@ -88,7 +88,29 @@ export function getDailyMissions(): DailyMission[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        let migrated = false;
+        const normalized: DailyMission[] = parsed.map((m: DailyMission) => {
+          if ((m.type as string) === 'kills_with_weapon' || m.id === 'weapon-slayer') {
+            migrated = true;
+            const replacement = TEMPLATE_MISSIONS.find((t) => t.id === 'skill-tactician')!;
+            return {
+              ...replacement,
+              current: Math.min(replacement.target, m.current || 0),
+              isClaimed: !!m.isClaimed,
+            };
+          }
+          if (m.id === 'slay-enemies' && m.description.includes('laser')) {
+            migrated = true;
+            return {
+              ...m,
+              title: 'Apex Cutoffs',
+              description: 'Eliminate 5 rival snakes with cutoffs or signature skills',
+            };
+          }
+          return m;
+        });
+        if (migrated) saveDailyMissions(normalized);
+        return normalized;
       }
     }
   } catch {

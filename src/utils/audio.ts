@@ -1,4 +1,4 @@
-import { WeaponType, DeathEffectType } from '../types';
+import { DeathEffectType } from '../types';
 
 let audioCtx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
@@ -138,84 +138,64 @@ export function playTestSound() {
   osc.stop(now + 0.25);
 }
 
-export function playShootSound(type: WeaponType) {
-  if (isMuted || !type) return;
+export function playNearMissSound() {
+  if (isMuted) return;
   const ctx = getAudioContext();
   if (!ctx) return;
-
   const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(420, now);
+  osc.frequency.exponentialRampToValueAtTime(980, now + 0.11);
+  gain.gain.setValueAtTime(0.11, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.14);
+}
 
-  if (type === 'pistol') {
-    // Punchy electronic pop
+export function playStreakSound(streak = 2) {
+  if (isMuted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const base = 440 + Math.min(streak, 6) * 55;
+  const notes = [base, base * 1.25, base * 1.5];
+  notes.forEach((freq, i) => {
+    const start = now + i * 0.065;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(620, now);
-    osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
-
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.16, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.08);
-  } else if (type === 'ar') {
-    // Rapid metallic zap
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(450, now);
-    osc.frequency.exponentialRampToValueAtTime(100, now + 0.06);
+    osc.start(start);
+    osc.stop(start + 0.16);
+  });
+}
 
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.06);
-  } else if (type === 'sniper') {
-    // High-impact beam crack + deep sub echo
-    const osc = ctx.createOscillator();
-    const subOsc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(1200, now);
-    osc.frequency.exponentialRampToValueAtTime(70, now + 0.28);
-
-    subOsc.type = 'sine';
-    subOsc.frequency.setValueAtTime(140, now);
-    subOsc.frequency.exponentialRampToValueAtTime(30, now + 0.35);
-
-    gain.gain.setValueAtTime(0.25, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-
-    osc.connect(gain);
-    subOsc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    subOsc.start(now);
-    osc.stop(now + 0.35);
-    subOsc.stop(now + 0.35);
-  } else if (type === 'grenade') {
-    // Thump launch
+export function playLevelUpSound() {
+  if (isMuted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [523.25, 659.25, 783.99].forEach((freq, i) => {
+    const start = now + i * 0.055;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(220, now);
-    osc.frequency.exponentialRampToValueAtTime(50, now + 0.2);
-
-    gain.gain.setValueAtTime(0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.13, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.2);
-  }
+    osc.start(start);
+    osc.stop(start + 0.22);
+  });
 }
 
 export function playExplosionSound() {
@@ -272,35 +252,6 @@ export function playEatSound() {
   gain.connect(ctx.destination);
   osc.start(now);
   osc.stop(now + 0.05);
-}
-
-export function playLootPickupSound() {
-  if (isMuted) return;
-  if (retroSfxMode) {
-    playRetroPowerupSound();
-    return;
-  }
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  const now = ctx.currentTime;
-  const notes = [523.25, 659.25, 783.99, 1046.5]; // C E G C
-  notes.forEach((freq, idx) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const start = now + idx * 0.04;
-
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, start);
-
-    gain.gain.setValueAtTime(0.12, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + 0.12);
-  });
 }
 
 export function playKillSound() {
@@ -634,92 +585,88 @@ export function playAbilitySound(archetype: string) {
   if (!ctx) return;
   const now = ctx.currentTime;
 
-  if (archetype === 'angel') {
-    // Divine heavenly chime + ascending bell
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc1.type = 'sine';
-    osc2.type = 'triangle';
-    osc1.frequency.setValueAtTime(523.25, now); // C5
-    osc1.frequency.exponentialRampToValueAtTime(1046.5, now + 0.35); // C6
-    osc2.frequency.setValueAtTime(659.25, now); // E5
-    osc2.frequency.exponentialRampToValueAtTime(1318.5, now + 0.35); // E6
-    gain.gain.setValueAtTime(0.25, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-    osc1.connect(gain);
-    osc2.connect(gain);
-    gain.connect(ctx.destination);
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + 0.45);
-    osc2.stop(now + 0.45);
-  } else if (archetype === 'devil') {
-    // Hellfire roar burst
+  const tone = (type: OscillatorType, f0: number, f1: number, dur: number, vol = 0.2, delay = 0) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(180, now);
-    osc.frequency.linearRampToValueAtTime(80, now + 0.3);
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    osc.type = type;
+    osc.frequency.setValueAtTime(f0, now + delay);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(25, f1), now + delay + dur);
+    gain.gain.setValueAtTime(vol, now + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.32);
-  } else if (archetype === 'blackhole') {
-    // Singularity deep cosmic warp suck
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(45, now + 0.4);
-    gain.gain.setValueAtTime(0.32, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.42);
-  } else if (archetype === 'robot') {
-    // Overclock turbine rev up
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(200, now);
-    osc.frequency.exponentialRampToValueAtTime(950, now + 0.3);
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.35);
-  } else if (archetype === 'dragon') {
-    // Dragon flame breath hiss & flare
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(380, now);
-    osc.frequency.exponentialRampToValueAtTime(140, now + 0.35);
-    gain.gain.setValueAtTime(0.28, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.38);
-  } else {
-    // Cyber Glitch Dash quantum phase shift
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(880, now);
-    osc.frequency.setValueAtTime(440, now + 0.05);
-    osc.frequency.setValueAtTime(1320, now + 0.1);
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.22);
+    osc.start(now + delay);
+    osc.stop(now + delay + dur + 0.01);
+  };
+
+  switch (archetype) {
+    case 'angel':
+      tone('sine', 523.25, 1174.66, 0.34, 0.2);
+      tone('triangle', 659.25, 1318.5, 0.38, 0.16, 0.04);
+      break;
+    case 'devil':
+      tone('sawtooth', 190, 72, 0.32, 0.26);
+      tone('triangle', 120, 52, 0.36, 0.2, 0.05);
+      break;
+    case 'blackhole':
+      tone('sine', 380, 52, 0.24, 0.26);
+      tone('sine', 160, 620, 0.16, 0.16, 0.16);
+      break;
+    case 'robot':
+      tone('sawtooth', 180, 920, 0.28, 0.18);
+      tone('square', 360, 1120, 0.2, 0.1, 0.08);
+      break;
+    case 'dragon':
+      tone('sawtooth', 320, 110, 0.36, 0.22);
+      tone('triangle', 480, 180, 0.32, 0.16, 0.04);
+      break;
+    case 'cyber':
+      tone('square', 720, 210, 0.24, 0.17);
+      tone('sine', 1240, 320, 0.28, 0.16, 0.03);
+      break;
+    case 'phoenix':
+      tone('triangle', 340, 880, 0.34, 0.22);
+      tone('sawtooth', 220, 440, 0.3, 0.14, 0.05);
+      break;
+    case 'frost':
+      tone('sine', 1320, 880, 0.26, 0.18);
+      tone('triangle', 1760, 1046, 0.3, 0.14, 0.05);
+      break;
+    case 'venom':
+      tone('sawtooth', 280, 150, 0.28, 0.18);
+      tone('sine', 420, 220, 0.22, 0.14, 0.07);
+      break;
+    case 'storm':
+      tone('sawtooth', 1100, 180, 0.2, 0.2);
+      tone('square', 640, 95, 0.28, 0.18, 0.08);
+      break;
+    case 'phantom':
+      tone('sine', 640, 280, 0.32, 0.18);
+      tone('triangle', 420, 740, 0.28, 0.12, 0.06);
+      break;
+    case 'vampire':
+      tone('sawtooth', 160, 340, 0.26, 0.2);
+      tone('sine', 110, 80, 0.32, 0.2, 0.06);
+      break;
+    case 'chrono':
+      tone('triangle', 740, 310, 0.34, 0.2);
+      tone('sine', 520, 240, 0.38, 0.16, 0.08);
+      break;
+    case 'ninja':
+      tone('triangle', 520, 140, 0.18, 0.18);
+      tone('sine', 920, 420, 0.14, 0.12, 0.05);
+      break;
+    case 'crystal':
+      tone('sine', 1046.5, 1567.98, 0.28, 0.18);
+      tone('triangle', 1318.5, 2093, 0.24, 0.14, 0.05);
+      break;
+    case 'alien':
+      tone('sine', 240, 62, 0.4, 0.26);
+      tone('triangle', 480, 140, 0.36, 0.16, 0.05);
+      break;
+    default:
+      tone('triangle', 580, 290, 0.22, 0.16);
+      break;
   }
 }
 
@@ -1263,51 +1210,6 @@ export function playRetroPowerupSound() {
     osc.start(start);
     osc.stop(start + 0.12);
   });
-}
-
-/**
- * 8-Bit Retro Laser Blaster Chirp
- */
-export function playRetroLaserSound(weaponType: WeaponType = 'ar') {
-  if (isMuted) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-
-  osc.type = 'square';
-
-  if (weaponType === 'sniper') {
-    osc.frequency.setValueAtTime(1400, now);
-    osc.frequency.exponentialRampToValueAtTime(80, now + 0.18);
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.18);
-  } else if (weaponType === 'pistol') {
-    osc.frequency.setValueAtTime(850, now);
-    osc.frequency.exponentialRampToValueAtTime(180, now + 0.07);
-    gain.gain.setValueAtTime(0.15, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.07);
-  } else {
-    // AR / default
-    osc.frequency.setValueAtTime(1050, now);
-    osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
-    gain.gain.setValueAtTime(0.15, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.09);
-  }
 }
 
 /**

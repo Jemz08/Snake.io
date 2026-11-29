@@ -40,10 +40,13 @@ const DEFAULT_PROFILE: PlayerProfile = {
   claimedPassTiers: [1],
   unlockedMasteryBadges: [],
   selectedGameMode: 'battle_royale',
+  selectedArenaTheme: 'mystic_forest',
   botDifficulty: 'tactical',
   botCount: 24,
   totalGamesPlayed: 0,
   totalKills: 0,
+  totalAbilitiesUsed: 0,
+  totalNearMisses: 0,
   highestWave: 0,
 };
 
@@ -175,6 +178,8 @@ export default function App() {
         maxKills: Math.max(prev.maxKills, stats.kills),
         totalGamesPlayed: (prev.totalGamesPlayed || 0) + 1,
         totalKills: (prev.totalKills || 0) + stats.kills,
+        totalAbilitiesUsed: (prev.totalAbilitiesUsed || 0) + (stats.abilitiesUsed || 0),
+        totalNearMisses: (prev.totalNearMisses || 0) + (stats.nearMisses || 0),
         highestWave: Math.max(prev.highestWave || 0, engine.currentWave || 0),
         battlePassXp: (prev.battlePassXp || 0) + xpEarned,
       }));
@@ -206,7 +211,8 @@ export default function App() {
       profile.selectedTrailId || 'matrix',
       profile.selectedGameMode || 'battle_royale',
       profile.botDifficulty || 'tactical',
-      profile.botCount || 24
+      profile.botCount || 24,
+      profile.selectedArenaTheme || 'mystic_forest'
     );
     setScreen('playing');
   }, [
@@ -216,6 +222,7 @@ export default function App() {
     profile.selectedDeathEffectId,
     profile.selectedTrailId,
     profile.selectedGameMode,
+    profile.selectedArenaTheme,
     profile.botDifficulty,
     profile.botCount,
   ]);

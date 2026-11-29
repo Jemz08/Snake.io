@@ -4,7 +4,6 @@ import { GameRenderer } from '../game/GameRenderer';
 
 interface SnakePreviewCanvasProps {
   skin: SkinDef;
-  weaponType?: 'grenade' | 'pistol' | 'ar' | 'sniper' | null;
   width?: number;
   height?: number;
   frameless?: boolean;
@@ -12,7 +11,6 @@ interface SnakePreviewCanvasProps {
 
 export const SnakePreviewCanvas: React.FC<SnakePreviewCanvasProps> = ({
   skin,
-  weaponType = 'ar',
   width = 360,
   height = 148,
   frameless = false,
@@ -35,25 +33,33 @@ export const SnakePreviewCanvas: React.FC<SnakePreviewCanvasProps> = ({
       ctx.clearRect(0, 0, width, height);
 
       if (!frameless) {
-        // Quiet matte pit floor for modal inspectors
-        ctx.fillStyle = '#0A0D12';
+        // Atmospheric dark stone pit with carved sanctum ring (zero cyber gridlines)
+        const bgGrad = ctx.createRadialGradient(
+          width * 0.52,
+          height * 0.5,
+          12,
+          width * 0.52,
+          height * 0.5,
+          Math.max(width, height) * 0.65
+        );
+        bgGrad.addColorStop(0, '#131C23');
+        bgGrad.addColorStop(1, '#090D12');
+        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, width, height);
 
-        ctx.strokeStyle = 'rgba(232, 238, 246, 0.05)';
+        ctx.save();
+        ctx.strokeStyle = 'rgba(232, 238, 246, 0.06)';
         ctx.lineWidth = 1;
-        const step = 32;
-        for (let x = 0; x < width; x += step) {
-          ctx.beginPath();
-          ctx.moveTo(x + 0.5, 0);
-          ctx.lineTo(x + 0.5, height);
-          ctx.stroke();
-        }
-        for (let y = 0; y < height; y += step) {
-          ctx.beginPath();
-          ctx.moveTo(0, y + 0.5);
-          ctx.lineTo(width, y + 0.5);
-          ctx.stroke();
-        }
+        ctx.beginPath();
+        ctx.ellipse(width * 0.5, height * 0.54, width * 0.4, height * 0.34, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `${skin.accentColor}26`;
+        ctx.setLineDash([5, 7]);
+        ctx.beginPath();
+        ctx.ellipse(width * 0.5, height * 0.54, width * 0.28, height * 0.24, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       } else {
         // Subtle grounded circular floor ring under the centerpiece 3D snake on the open lobby stage
         const cx = width * 0.52;
@@ -76,7 +82,7 @@ export const SnakePreviewCanvas: React.FC<SnakePreviewCanvasProps> = ({
         ctx.restore();
       }
 
-      // Generate gracefully slithering 3D armored serpent scaled cleanly to stage size
+      // Generate gracefully slithering 3D serpent scaled cleanly to stage size
       const segmentCount = frameless ? 18 : 14;
       const spacing = frameless ? Math.min(16, Math.max(12, width / 29)) : 14;
       const segments = [];
@@ -114,9 +120,6 @@ export const SnakePreviewCanvas: React.FC<SnakePreviewCanvasProps> = ({
         maxHp: 100,
         isDead: false,
         segments,
-        weapon: weaponType,
-        ammo: 15,
-        lastFireTime: 0,
         isBoosting: false,
         color: skin.primaryColor,
         accentColor: skin.accentColor,
@@ -131,7 +134,7 @@ export const SnakePreviewCanvas: React.FC<SnakePreviewCanvasProps> = ({
     return () => {
       cancelAnimationFrame(animId);
     };
-  }, [skin, weaponType, width, height, frameless]);
+  }, [skin, width, height, frameless]);
 
   if (frameless) {
     return (

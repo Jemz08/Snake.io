@@ -2,8 +2,16 @@ import React, { useRef, useEffect, useCallback } from 'react';
 import { GameEngine } from '../game/GameEngine';
 import { GameRenderer } from '../game/GameRenderer';
 import { GameHud } from './GameHud';
-import { Snake, LootItem, KillNotification, WeaponType, MapObstacle, ShieldPowerup, BossRaidInfo, BountyInfo } from '../types';
+import {
+  BossRaidInfo,
+  BountyInfo,
+  CombatFeedbackBanner,
+  KillNotification,
+  ShieldPowerup,
+  Snake,
+} from '../types';
 import { recordRenderFrame } from '../utils/fpsDetector';
+import { getSettings } from '../utils/settings';
 
 interface GameCanvasProps {
   engine: GameEngine;
@@ -23,13 +31,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // HUD States
+  // Smooth Critically-Damped Camera State (persisted outside React renders)
+  const cameraRef = useRef({
+    x: engine.playerSnake?.x ?? engine.worldSize / 2,
+    y: engine.playerSnake?.y ?? engine.worldSize / 2,
+    zoom: 1.0,
+    initialized: false,
+  });
+
+  // Throttled HUD States (~11Hz sync for zero GC thrashing at 120–144Hz)
   const [playerSnake, setPlayerSnake] = React.useState<Snake | null>(engine.playerSnake);
   const [allSnakes, setAllSnakes] = React.useState<Snake[]>(engine.snakes);
-  const [loots, setLoots] = React.useState<LootItem[]>(engine.loots);
   const [shields, setShields] = React.useState<ShieldPowerup[]>(engine.shields);
   const [leaderboard, setLeaderboard] = React.useState(engine.getLeaderboard());
   const [killFeed, setKillFeed] = React.useState<KillNotification[]>([]);
+  const [feedbackBanners, setFeedbackBanners] = React.useState<CombatFeedbackBanner[]>([]);
   const [currentWave, setCurrentWave] = React.useState(engine.currentWave);
   const [waveAnnouncement, setWaveAnnouncement] = React.useState<string | null>(engine.waveAnnouncement);
   const [pelletRushTimer, setPelletRushTimer] = React.useState(engine.pelletRushTimer);
@@ -37,7 +53,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const [bossRaidInfo, setBossRaidInfo] = React.useState<BossRaidInfo | null>(engine.getBossRaidInfo());
   const [bountyInfo, setBountyInfo] = React.useState<BountyInfo | null>(engine.getBountyInfo());
 
-  // Main Render & Game Loop
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -48,12 +63,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let lastTime = performance.now();
     let lastHudUpdate = 0;
     const renderer = new GameRenderer(ctx);
+    const reducedMotionQuery =
+      typeof window !== 'undefined' && window.matchMedia
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+
+    cameraRef.current.initialized = false;
 
     const handleResize = () => {
       if (!containerRef.current || !canvas) return;
       const width = containerRef.current.clientWidth;
       const height = containerRef.current.clientHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const settings = getSettings();
+      const maxDpr = settings.highPerformanceMode ? 1.25 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -64,98 +87,126 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
 
-    const resizeObserver = new ResizeObserver(() => {
-      handleResize();
-    });
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current);
-    }
+    const resizeObserver = new ResizeObserver(() => handleResize());
+    if (containerRef.current) resizeObserver.observe(containerRef.current);
 
     const loop = (currentTime: number) => {
-      // Record frame timestamp for hardware-accurate FPS detection (supports 120Hz/144Hz)
       recordRenderFrame(currentTime);
 
-      // Delta time calculation with safety clamp to prevent physics jumps or frame skips
-      const dt = lastTime > 0 ? (currentTime - lastTime) / 1000 : 0.016;
+      const dt = lastTime > 0 ? (currentTime - lastTime) / 1000 : 1 / 60;
       lastTime = currentTime;
-      const safeDt = Math.min(dt, 0.04);
+      const safeDt = Math.min(Math.max(dt, 0.001), 0.04);
 
-      // 1. Update Game Simulation
+      // 1. Update Simulation
       engine.update(safeDt);
 
-      // 2. Render Frame
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // 2. Render Frame with Critically Damped Camera + Subtle Dynamic Zoom
+      const settings = getSettings();
+      const maxDpr = settings.highPerformanceMode ? 1.25 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       const width = canvas.width / dpr;
       const height = canvas.height / dpr;
       const player = engine.playerSnake;
 
-      // Camera coordinates (centered on player or world center if dead)
-      const cameraX = player && !player.isDead ? player.x : engine.worldSize / 2;
-      const cameraY = player && !player.isDead ? player.y : engine.worldSize / 2;
-
-      // Mobile portrait auto-fit: slightly zoom out camera so horizontal vision is not compromised
+      const targetX = player && !player.isDead ? player.x : engine.worldSize / 2;
+      const targetY = player && !player.isDead ? player.y : engine.worldSize / 2;
       const isPortrait = width < height;
-      const cameraZoom = isPortrait ? 0.86 : 1.0;
+      const baseZoom = isPortrait ? 0.84 : 1.0;
 
-      // Update renderer viewport for ultra-fast frustum culling (vital for 120Hz/144Hz!)
-      renderer.setViewport(cameraX, cameraY, width / cameraZoom, height / cameraZoom);
+      // Subtle dynamic pull-out zoom as snake grows or boosts (keeps arena sightlines clear!)
+      const lengthZoomDelta = player ? Math.min(0.16, Math.max(0, (player.length - 14) * 0.0022)) : 0;
+      const boostZoomDelta = player?.isBoosting ? 0.045 : 0;
+      const targetZoom = Math.max(0.66, baseZoom - lengthZoomDelta - boostZoomDelta);
 
+      const cam = cameraRef.current;
+      if (!cam.initialized) {
+        cam.x = targetX;
+        cam.y = targetY;
+        cam.zoom = targetZoom;
+        cam.initialized = true;
+      } else {
+        const posLerp = 1 - Math.exp(-11 * safeDt);
+        const zoomLerp = 1 - Math.exp(-4.5 * safeDt);
+        cam.x += (targetX - cam.x) * posLerp;
+        cam.y += (targetY - cam.y) * posLerp;
+        cam.zoom += (targetZoom - cam.zoom) * zoomLerp;
+      }
+
+      // Optional micro-shake (disabled if screenShake off or reduced-motion preferred)
+      const allowShake = settings.screenShake && !(reducedMotionQuery && reducedMotionQuery.matches);
+      const shakeMag = allowShake ? engine.cameraShake : 0;
+      const shakeX = shakeMag > 0.1 ? (Math.random() - 0.5) * shakeMag * 1.4 : 0;
+      const shakeY = shakeMag > 0.1 ? (Math.random() - 0.5) * shakeMag * 1.4 : 0;
+
+      const viewW = width / cam.zoom;
+      const viewH = height / cam.zoom;
+      renderer.setViewport(cam.x, cam.y, viewW, viewH);
       renderer.clear(canvas.width, canvas.height);
 
       ctx.save();
       ctx.scale(dpr, dpr);
-      // Translate camera to center on player with auto-fit zoom
-      ctx.translate(width / 2, height / 2);
-      ctx.scale(cameraZoom, cameraZoom);
-      ctx.translate(-cameraX, -cameraY);
+      ctx.translate(width / 2 + shakeX, height / 2 + shakeY);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
 
-      // Draw Grid & Perimeter
-      renderer.drawGrid(cameraX, cameraY, width, height, engine.worldSize);
+      const timeSec = engine.elapsedTime;
 
-      // Draw Elemental Hazard Trails (Phoenix fire, Frost ice, Venom toxic)
+      // Layer 1: Atmospheric Themed Arena Ground, Terrain Patches, Props, Boundary & Motes
+      renderer.drawArenaEnvironment(engine.arenaWorld, cam.x, cam.y, viewW, viewH, timeSec);
+
+      // Layer 2: Elemental Trail Hazards & World Ability Zones (Frost Field, Gravity Well, Thunder Strike, Pulse Wave)
       renderer.drawTrailHazards(engine.trailHazards);
+      renderer.drawAbilityZones(engine.abilityZones, timeSec);
 
-      // Draw Foods & Dead Snake Drops
+      // Layer 3: Collectibles & Smooth Magnetic Collection Arcs
       renderer.drawFood(engine.foods);
+      renderer.drawCollectingOrbs(engine.collectingOrbs);
 
-      // Draw Tactical Defensive Obstacles (Bulletproof Bunkers & Barricades)
-      renderer.drawObstacles(engine.obstacles);
-
-      // Draw Shield Defense Powerups
+      // Layer 4: Carved Monolith Obstacles & Shield Orbs
+      renderer.drawObstacles(engine.obstacles, engine.arenaTheme, timeSec);
       renderer.drawShields(engine.shields);
 
-      // Draw Weapon Loot Pods
-      renderer.drawLoot(engine.loots);
-
-      // Draw Projectiles
-      renderer.drawProjectiles(engine.projectiles);
-
-      // Draw Explosions Shockwaves
+      // Layer 5: Ninja Shadow Clones, Explosions & Particles
+      renderer.drawShadowClones(engine.shadowClones, timeSec);
       renderer.drawExplosions(engine.explosions);
-
-      // Draw Particles
       renderer.drawParticles(engine.particles);
 
-      // Draw All Snakes²
-      for (const snake of engine.snakes) {
-        renderer.drawSnake(snake);
+      // Layer 6: All 3D Armored Serpents + 16 Bespoke Skill Visuals
+      for (let i = 0; i < engine.snakes.length; i++) {
+        renderer.drawSnake(engine.snakes[i], engine.snakes, timeSec);
       }
 
-      // Draw Damage Popups
+      // Layer 7: Crisp World Popups
       renderer.drawDamagePopups(engine.damagePopups);
 
       ctx.restore();
 
-      // 3. Time-based HUD synchronization (throttled to ~11Hz)
-      // This eliminates React render thrashing & GC pauses on 120Hz/144Hz displays!
+      // Subtle atmospheric edge vignette (lightweight radial depth framing, zero gameplay obstruction)
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const vig = ctx.createRadialGradient(
+        width / 2,
+        height / 2,
+        Math.min(width, height) * 0.36,
+        width / 2,
+        height / 2,
+        Math.max(width, height) * 0.78
+      );
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(1, 'rgba(4, 7, 11, 0.32)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+
+      // 3. Throttled HUD Synchronization (~11Hz)
       if (currentTime - lastHudUpdate > 90) {
         lastHudUpdate = currentTime;
         setPlayerSnake(engine.playerSnake ? { ...engine.playerSnake } : null);
         setAllSnakes([...engine.snakes]);
-        setLoots([...engine.loots]);
         setShields([...engine.shields]);
         setLeaderboard(engine.getLeaderboard());
         setKillFeed([...engine.killFeed]);
+        setFeedbackBanners([...engine.feedbackBanners]);
         setCurrentWave(engine.currentWave);
         setWaveAnnouncement(engine.waveAnnouncement);
         setPelletRushTimer(engine.pelletRushTimer);
@@ -177,63 +228,73 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
   }, [engine]);
 
-  // Desktop Mouse Steering Fallback
+  // Desktop Mouse Steering
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (!canvasRef.current || !engine.playerSnake || engine.playerSnake.isDead) return;
       const rect = canvasRef.current.getBoundingClientRect();
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-      const dx = e.clientX - centerX;
-      const dy = e.clientY - centerY;
-      if (Math.hypot(dx, dy) > 20) {
+      const dx = e.clientX - rect.width / 2;
+      const dy = e.clientY - rect.height / 2;
+      if (Math.hypot(dx, dy) > 18) {
         engine.setPlayerSteering(Math.atan2(dy, dx));
       }
     },
     [engine]
   );
 
-  const handleFire = useCallback(() => {
-    if (engine.playerSnake) {
-      engine.fireWeapon(engine.playerSnake);
-    }
-  }, [engine]);
+  // Classic Snake.io Desktop Pointer Controls: Left-hold = Boost, Right-click = Signature Skill
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if ((e.target as HTMLElement)?.closest('button')) return;
+      if (e.button === 0) {
+        engine.setPlayerBoosting(true);
+      } else if (e.button === 2) {
+        engine.triggerPlayerAbility();
+      }
+    },
+    [engine]
+  );
 
-  const handleAim = useCallback(
-    (angle: number, isAiming: boolean) => {
-      engine.setPlayerAim(angle, isAiming);
+  const handleMouseUp = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (e.button === 0) {
+        engine.setPlayerBoosting(false);
+      }
     },
     [engine]
   );
 
   const handleSteer = useCallback(
-    (angle: number) => {
-      engine.setPlayerSteering(angle);
-    },
+    (angle: number) => engine.setPlayerSteering(angle),
     [engine]
   );
 
-  const handleBoostStart = useCallback(() => {
-    engine.setPlayerBoosting(true);
-  }, [engine]);
-
-  const handleBoostEnd = useCallback(() => {
-    engine.setPlayerBoosting(false);
-  }, [engine]);
-
+  const handleBoostStart = useCallback(() => engine.setPlayerBoosting(true), [engine]);
+  const handleBoostEnd = useCallback(() => engine.setPlayerBoosting(false), [engine]);
   const handleAbility = useCallback(() => {
     engine.triggerPlayerAbility();
   }, [engine]);
 
-  // Keyboard shortcut listener for space (boost) / E or F (ability)
+  // Desktop Keyboard Shortcuts: Space / Shift = Boost, E / F = Signature Skill
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'e' || e.key === 'E' || e.key === 'f' || e.key === 'F') {
         engine.triggerPlayerAbility();
+      } else if (e.code === 'Space' || e.key === 'Shift') {
+        engine.setPlayerBoosting(true);
+      }
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.key === 'Shift') {
+        engine.setPlayerBoosting(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
   }, [engine]);
 
   return (
@@ -241,20 +302,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       id="game-canvas-container"
       ref={containerRef}
       onMouseMove={handleMouseMove}
-      className="relative w-full h-full overflow-hidden bg-[#0A0D12] select-none touch-none"
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+      onContextMenu={(e) => e.preventDefault()}
+      className="relative w-full h-full overflow-hidden bg-[#05080A] select-none touch-none"
     >
       <canvas ref={canvasRef} className="block w-full h-full cursor-crosshair" />
 
-      {/* Overlay HUD with Virtual Joystick, Ability Button, and Dedicated Fire Controls */}
       <GameHud
         player={playerSnake}
         snakes={allSnakes}
-        loots={loots}
         obstacles={engine.obstacles}
         shields={shields}
         worldSize={engine.worldSize}
         leaderboard={leaderboard}
         killFeed={killFeed}
+        feedbackBanners={feedbackBanners}
         gameMode={engine.gameMode}
         wave={currentWave}
         waveAnnouncement={waveAnnouncement}
@@ -265,8 +328,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         selectedAvatarId={selectedAvatarId}
         onTriggerEmote={(emoteId) => engine.triggerEmote('player', emoteId)}
         onSteer={handleSteer}
-        onAim={handleAim}
-        onFire={handleFire}
         onAbility={handleAbility}
         onBoostStart={handleBoostStart}
         onBoostEnd={handleBoostEnd}

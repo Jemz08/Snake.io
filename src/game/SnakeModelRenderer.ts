@@ -4030,7 +4030,12 @@ export class SnakeModelRenderer {
 
     ctx.save();
     ctx.translate(head.x, head.y);
-    ctx.rotate(head.angle);
+    // Subtle physical turn lean & boost lunge feel
+    const turnLean = Math.max(-0.14, Math.min(0.14, (snake.turnRate || 0) * 1.15));
+    ctx.rotate(head.angle + turnLean);
+    if (snake.isBoosting) {
+      ctx.scale(1.05, 0.97);
+    }
 
     if (rig.hasTongue) {
       const tongueCycle = (now + seed * 47) % 2800;

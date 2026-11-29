@@ -1,6 +1,6 @@
 {
-  "name": "Cyber Snake",
-  "description": "Landscape & portrait battle arena featuring weapons (Grenade, Pistol, AR, Sniper), Cyber Supply Crates with CS-style roulette reel, 96 snake skins across 6 rarity tiers (Common to ★ SECRET ★), duplicate cashback, death effects, and custom controls.",
+  "name": "Snake.io — Skill Arena",
+  "description": "Skill-based top-down serpent arena featuring 16 unique signature snake abilities, 6 atmospheric arena biomes, 6 competitive modes, Supply Crates, 96 skins across 6 rarity tiers, elimination effects, and customizable touch controls.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

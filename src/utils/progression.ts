@@ -183,14 +183,14 @@ export function calculateMatchXp(
 
 export const PILOT_MASTERY_BADGES: MasteryBadge[] = [
   {
-    id: 'sharpshooter',
-    name: 'Tactical Sharpshooter',
-    icon: 'sharpshooter',
-    description: 'Eliminate 15 rival snakes using the Railgun Sniper.',
+    id: 'skill_master',
+    name: 'Arena Tactician',
+    icon: 'skill_master',
+    description: 'Trigger signature snake abilities 25 times in live matches.',
     unlocked: false,
     progress: 0,
-    maxProgress: 15,
-    category: 'Combat',
+    maxProgress: 25,
+    category: 'Mastery',
   },
   {
     id: 'apex_predator',
@@ -247,8 +247,8 @@ export const PILOT_MASTERY_BADGES: MasteryBadge[] = [
 export function evaluateMasteryBadges(profile: PlayerProfile): MasteryBadge[] {
   return PILOT_MASTERY_BADGES.map((badge) => {
     let progress = 0;
-    if (badge.id === 'sharpshooter') {
-      progress = profile.totalSniperKills || 0;
+    if (badge.id === 'skill_master') {
+      progress = profile.totalAbilitiesUsed || 0;
     } else if (badge.id === 'apex_predator') {
       progress = profile.maxKills || 0;
     } else if (badge.id === 'titan') {

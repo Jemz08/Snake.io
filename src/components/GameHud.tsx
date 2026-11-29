@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
   Snake,
-  LootItem,
   KillNotification,
+  CombatFeedbackBanner,
   MapObstacle,
   ShieldPowerup,
   HudLayoutConfig,
@@ -12,16 +12,15 @@ import {
   BountyInfo,
 } from '../types';
 import { VirtualJoystick } from './VirtualJoystick';
-import { FireControl } from './FireControl';
+import { BoostButton } from './BoostButton';
 import { AbilityButton } from './AbilityButton';
 import { Minimap } from './Minimap';
 import { HudCustomizerModal } from './HudCustomizerModal';
 import { EmoteBar } from './EmoteBar';
 import { SnakeAvatar } from './SnakeAvatar';
-import { ModeEmblem, WeaponArtwork } from './ui/OrdnancePrimitives';
+import { ModeEmblem } from './ui/OrdnancePrimitives';
 import { GAME_ART } from '../utils/uiAssets';
 import { loadHudLayout } from '../utils/hudLayout';
-import { WEAPONS } from '../utils/weapons';
 import {
   Trophy,
   Swords,
@@ -46,12 +45,12 @@ import { useScreenOrientation, getAdaptiveScale } from '../utils/orientation';
 interface GameHudProps {
   player: Snake | null;
   snakes: Snake[];
-  loots: LootItem[];
   obstacles?: MapObstacle[];
   shields?: ShieldPowerup[];
   worldSize: number;
   leaderboard: Array<{ id?: string; rank: number; name: string; score: number; kills: number; isPlayer: boolean }>;
   killFeed: KillNotification[];
+  feedbackBanners?: CombatFeedbackBanner[];
   gameMode?: GameMode;
   wave?: number;
   waveAnnouncement?: string | null;
@@ -61,8 +60,6 @@ interface GameHudProps {
   bountyInfo?: BountyInfo | null;
   onTriggerEmote?: (emoteId: EmoteType) => void;
   onSteer: (angle: number) => void;
-  onAim?: (angle: number, isAiming: boolean) => void;
-  onFire: () => void;
   onAbility?: () => void;
   onBoostStart: () => void;
   onBoostEnd: () => void;
@@ -76,12 +73,12 @@ interface GameHudProps {
 export const GameHud: React.FC<GameHudProps> = ({
   player,
   snakes,
-  loots,
   obstacles = [],
   shields = [],
   worldSize,
   leaderboard,
   killFeed,
+  feedbackBanners = [],
   gameMode = 'battle_royale',
   wave = 1,
   waveAnnouncement = null,
@@ -92,8 +89,6 @@ export const GameHud: React.FC<GameHudProps> = ({
   selectedAvatarId,
   onTriggerEmote,
   onSteer,
-  onAim,
-  onFire,
   onAbility,
   onBoostStart,
   onBoostEnd,
@@ -156,16 +151,12 @@ export const GameHud: React.FC<GameHudProps> = ({
     }
   };
 
-  const currentWeaponCfg = player?.weapon ? WEAPONS[player.weapon] : null;
-
   const effJoystickScale = hudConfig.joystick.scale * adaptiveScale;
-  const effFireScale = hudConfig.firePad.scale * adaptiveScale;
   const effBoostScale = hudConfig.boostBtn.scale * adaptiveScale;
   const effAbilityScale = (hudConfig.abilityBtn?.scale ?? 1.0) * adaptiveScale;
   const effMinimapScale = hudConfig.minimap.scale * (screenDim.isPortrait ? 0.84 : 1.0) * adaptiveScale;
-  const effWeaponScale = Math.max(0.75, Math.min(1.2, hudConfig.weaponGauge.scale * adaptiveScale));
 
-  const rightControlsGap = Math.max(12, Math.round(14 * Math.max(effAbilityScale, effBoostScale, effFireScale)));
+  const rightControlsGap = Math.max(12, Math.round(14 * Math.max(effAbilityScale, effBoostScale)));
   const fixedJoystickFootprint = Math.round(104 * Math.max(0.6, Math.min(1.5, effJoystickScale)));
 
   const bossHpScale = bossRaidInfo
@@ -258,17 +249,14 @@ export const GameHud: React.FC<GameHudProps> = ({
                   </span>
                 </div>
 
-                {screenDim.isLandscape && screenDim.width >= 720 && (
-                  <>
-                    <span className="h-3.5 w-px bg-[rgba(232,238,246,0.10)]" />
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-[11px] text-[#6B7687]">Len</span>
-                      <span className="font-num text-xs font-medium text-[#99A4B3]">
-                        {player ? Math.floor(player.length) : 0}
-                      </span>
-                    </div>
-                  </>
-                )}
+                <span className="h-3.5 w-px bg-[rgba(232,238,246,0.10)]" />
+
+                <div className="flex items-baseline gap-1">
+                  <span className="text-[11px] text-[#6B7687]">Len</span>
+                  <span className="font-num text-xs font-medium text-[#99A4B3]">
+                    {player ? Math.floor(player.length) : 0}
+                  </span>
+                </div>
 
                 {player?.shieldHp && player.shieldHp > 0 ? (
                   <>
@@ -394,24 +382,35 @@ export const GameHud: React.FC<GameHudProps> = ({
 
           {/* Subtle Frameless Kill Feed */}
           {killFeed.length > 0 && (
-            <div id="kill-feed" className="flex flex-col gap-1 max-w-[230px] pt-0.5">
-              {killFeed.slice(0, screenDim.isShortScreen ? 1 : 2).map((kf) => (
-                <div
-                  key={kf.id}
-                  className="px-2 py-0.5 rounded bg-[#0A0D12]/65 text-[11px] text-[#99A4B3] flex items-center gap-1.5 min-w-0"
-                >
-                  <span className="font-medium text-[#EEF2F7] truncate max-w-[80px]">{kf.killer}</span>
-                  <span className="font-num text-[10px] text-[#E04F54] shrink-0">
-                    {kf.weapon === 'grenade' ? 'blast' : 'ko'}
-                  </span>
-                  <span className="truncate max-w-[80px]">{kf.victim}</span>
-                </div>
-              ))}
+            <div id="kill-feed" className="flex flex-col gap-1 max-w-[248px] pt-0.5">
+              {killFeed.slice(0, screenDim.isShortScreen ? 1 : 2).map((kf) => {
+                const verb =
+                  kf.abilityName ||
+                  (kf.cause === 'cutoff'
+                    ? 'cutoff'
+                    : kf.cause === 'hazard'
+                    ? 'trail'
+                    : kf.cause === 'clone'
+                    ? 'decoy'
+                    : kf.cause === 'boss'
+                    ? 'boss'
+                    : 'ko');
+                return (
+                  <div
+                    key={kf.id}
+                    className="px-2 py-0.5 rounded bg-[#0A0D12]/65 text-[11px] text-[#99A4B3] flex items-center gap-1.5 min-w-0"
+                  >
+                    <span className="font-medium text-[#EEF2F7] truncate max-w-[76px]">{kf.killer}</span>
+                    <span className="font-num text-[10px] text-[#E8A32A] shrink-0">{verb}</span>
+                    <span className="truncate max-w-[76px]">{kf.victim}</span>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* ZONE 2: TOP-CENTER — Mode Context, Boss Bar, Bounty Compass, Event Banner */}
+        {/* ZONE 2: TOP-CENTER — Mode Context, Boss Bar, Bounty Compass, Event & Skill Feedback */}
         <div
           id="hud-anchor-top-center"
           className="flex flex-col items-center gap-1.5 min-w-0 max-w-full px-1"
@@ -533,10 +532,40 @@ export const GameHud: React.FC<GameHudProps> = ({
 
           {/* Event Banner */}
           {waveAnnouncement && (
-            <div className="ob-hud-plate px-4 py-1.5 border-[rgba(232,163,42,0.5)] text-center max-w-full">
+            <div className="ob-hud-plate px-4 py-1.5 border-[rgba(232,163,42,0.5)] text-center max-w-full ui-feedback-pill">
               <span className="text-xs sm:text-sm font-medium text-[#E8A32A]">
                 {waveAnnouncement.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F!]/gu, '').trim()}
               </span>
+            </div>
+          )}
+
+          {/* Skill Feedback Pills — Close Dodge, Kill Streaks, Growth Level-Up, Rebirth */}
+          {feedbackBanners.length > 0 && (
+            <div className="flex flex-col items-center gap-1 max-w-full">
+              {feedbackBanners.slice(0, screenDim.isShortScreen ? 1 : 2).map((fb) => (
+                <div
+                  key={fb.id}
+                  className="ui-feedback-pill ob-hud-plate px-3 py-1 flex items-center gap-2 max-w-full"
+                  style={{ borderColor: `${fb.color}66` }}
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: fb.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs font-medium text-[#EEF2F7] truncate">
+                    {fb.title}
+                  </span>
+                  {fb.detail && (
+                    <span
+                      className="font-num text-[11px] font-medium shrink-0"
+                      style={{ color: fb.color }}
+                    >
+                      {fb.detail}
+                    </span>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -598,7 +627,6 @@ export const GameHud: React.FC<GameHudProps> = ({
                 worldSize={worldSize}
                 player={player}
                 snakes={snakes}
-                loots={loots}
                 obstacles={obstacles}
                 shields={shields}
                 scale={effMinimapScale}
@@ -637,82 +665,35 @@ export const GameHud: React.FC<GameHudProps> = ({
       </div>
 
       {/* ============================================================== */}
-      {/* BOTTOM-RIGHT: Weapon Readout + Ability + Boost + Aim Pad       */}
+      {/* BOTTOM-RIGHT: Tactile Boost + Primary Signature Ability        */}
       {/* ============================================================== */}
       <div
         id="hud-anchor-bottom-right"
-        className="absolute bottom-0 right-0 flex flex-col items-end gap-2 pointer-events-none z-30"
+        className="absolute bottom-0 right-0 flex items-end pointer-events-none z-30"
         style={{
           paddingBottom: 'max(10px, env(safe-area-inset-bottom, 10px))',
           paddingRight: 'max(10px, env(safe-area-inset-right, 10px))',
+          gap: rightControlsGap,
         }}
       >
-        {/* Slim Combat-Sightline Weapon & Ammo Strip right above Aim Controls */}
-        {currentWeaponCfg && player && hudConfig.weaponGauge.visible && (
-          <div
-            id="hud-anchor-mid-left-weapon"
-            className="ob-hud-plate pointer-events-auto flex items-center gap-2.5 border-[rgba(232,163,42,0.34)]"
-            style={{
-              padding: `${Math.round(5 * effWeaponScale)}px ${Math.round(10 * effWeaponScale)}px`,
-              opacity: hudConfig.weaponGauge.opacity,
-            }}
-          >
-            <WeaponArtwork weapon={player.weapon!} size={Math.round(20 * effWeaponScale)} />
-            <span
-              className="font-medium text-[#EEF2F7] leading-none"
-              style={{ fontSize: Math.max(11, Math.round(12 * effWeaponScale)) }}
-            >
-              {currentWeaponCfg.name}
-            </span>
-            <div className="flex items-center gap-0.5">
-              {Array.from({ length: Math.min(currentWeaponCfg.ammo, 6) }).map((_, idx) => {
-                const threshold = (idx + 1) * (currentWeaponCfg.ammo / Math.min(currentWeaponCfg.ammo, 6));
-                const filled = player.ammo >= threshold;
-                return (
-                  <div
-                    key={idx}
-                    className="h-1.5 rounded-[1px]"
-                    style={{
-                      width: Math.round(7 * effWeaponScale),
-                      backgroundColor: filled ? '#E8A32A' : 'rgba(232, 238, 246, 0.14)',
-                    }}
-                  />
-                );
-              })}
-            </div>
-            <span
-              className="font-num font-medium text-[#E8A32A] leading-none"
-              style={{ fontSize: Math.max(11, Math.round(12 * effWeaponScale)) }}
-            >
-              {player.ammo}/{currentWeaponCfg.ammo}
-            </span>
-          </div>
-        )}
-
-        <div className="flex items-end" style={{ gap: rightControlsGap }}>
-          {hudConfig.abilityBtn?.visible !== false && (
-            <AbilityButton
-              player={player}
-              onTrigger={onAbility || (() => {})}
-              scale={effAbilityScale}
-              opacity={hudConfig.abilityBtn?.opacity ?? 0.95}
-            />
-          )}
-
-          <FireControl
-            weapon={player?.weapon || null}
-            ammo={player?.ammo || 0}
-            targetLocked={!!player?.targetLockedSnakeId}
-            onAim={onAim || (() => {})}
-            onFire={onFire}
+        {hudConfig.boostBtn.visible !== false && (
+          <BoostButton
+            player={player}
             onBoostStart={onBoostStart}
             onBoostEnd={onBoostEnd}
-            padScale={effFireScale}
-            padOpacity={hudConfig.firePad.opacity}
-            boostScale={effBoostScale}
-            boostOpacity={hudConfig.boostBtn.opacity}
+            scale={effBoostScale}
+            opacity={hudConfig.boostBtn.opacity}
           />
-        </div>
+        )}
+
+        {hudConfig.abilityBtn?.visible !== false && (
+          <AbilityButton
+            player={player}
+            onTrigger={onAbility || (() => {})}
+            scale={effAbilityScale}
+            opacity={hudConfig.abilityBtn?.opacity ?? 0.96}
+          />
+        )}
       </div>
 
       {/* HUD Layout Customizer Modal */}

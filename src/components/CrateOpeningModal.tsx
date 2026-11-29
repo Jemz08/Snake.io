@@ -391,7 +391,7 @@ export const CrateOpeningModal: React.FC<CrateOpeningModalProps> = ({
                 </span>
 
                 <div className="w-full max-w-[260px]">
-                  <SnakePreviewCanvas skin={winnerSkin} weaponType="ar" width={260} height={116} />
+                  <SnakePreviewCanvas skin={winnerSkin} width={260} height={116} />
                 </div>
 
                 <div>

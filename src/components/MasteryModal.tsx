@@ -1,7 +1,7 @@
 import React from 'react';
 import { PlayerProfile } from '../types';
 import { evaluateMasteryBadges } from '../utils/progression';
-import { Award, Check, Lock, Crosshair, Trophy, Shield, Zap, Coins, Flame } from 'lucide-react';
+import { Award, Check, Lock, Sparkles, Trophy, Shield, Zap, Coins, Flame } from 'lucide-react';
 import { ModalShell } from './ui/OrdnancePrimitives';
 
 interface MasteryModalProps {
@@ -12,8 +12,8 @@ interface MasteryModalProps {
 const BadgeGlyph: React.FC<{ id: string; unlocked: boolean }> = ({ id, unlocked }) => {
   const cls = `w-4 h-4 ${unlocked ? 'text-[#E8A32A]' : 'text-[#6B7687]'}`;
   switch (id) {
-    case 'sharpshooter':
-      return <Crosshair className={cls} strokeWidth={1.75} />;
+    case 'skill_master':
+      return <Sparkles className={cls} strokeWidth={1.75} />;
     case 'apex_predator':
       return <Trophy className={cls} strokeWidth={1.75} />;
     case 'titan':

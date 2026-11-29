@@ -24,16 +24,16 @@ import {
   stopLobbyMusic,
   isLobbyMusicPlaying,
   playRetroCoinSound,
-  playRetroLaserSound,
+  playAbilitySound,
   playRetroPowerupSound,
   playRetroVictoryFanfare,
   playRetroButtonClick,
 } from '../utils/audio';
 import { useFpsDetector } from '../utils/fpsDetector';
 import { SNAKE_AVATARS, SnakeAvatarDef, getSnakeAvatarById } from '../utils/snakeAvatars';
-import { WEAPONS } from '../utils/weapons';
+import { SNAKE_ABILITY_CONFIGS } from '../game/abilities/abilityConfig';
 import { SnakeAvatar } from './SnakeAvatar';
-import { ModalShell, WeaponArtwork } from './ui/OrdnancePrimitives';
+import { ModalShell, SkillIcon } from './ui/OrdnancePrimitives';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -271,10 +271,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="ob-panel-inset p-3.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <span className="font-medium text-sm text-[#EEF2F7] block">
-                  Explosion screen shake
+                  Impact screen shake
                 </span>
                 <span className="text-xs text-[#99A4B3] block mt-0.5">
-                  Camera recoil on grenades and heavy artillery hits.
+                  Subtle camera punch on skill bursts, boss shockwaves, and eliminations.
                 </span>
               </div>
               <SwitchToggle
@@ -301,7 +301,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="min-w-0">
                   <span className="font-medium text-sm text-[#EEF2F7] block">Mute all audio</span>
                   <span className="text-xs text-[#99A4B3] block">
-                    Silences weapons, music, and interface cues
+                    Silences abilities, music, and interface cues
                   </span>
                 </div>
               </div>
@@ -391,7 +391,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="ob-panel-inset p-3.5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-[#99A4B3]">
-                  Weapons &amp; SFX volume
+                  Abilities &amp; SFX volume
                 </span>
                 <span className="font-num text-xs font-medium text-[#EEF2F7]">
                   {settings.sfxVolume}%
@@ -415,7 +415,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     Retro arcade SFX
                   </span>
                   <span className="text-xs text-[#99A4B3] block">
-                    Chiptune audio for pickups, blasters, powerups, and crate ticks
+                    Chiptune audio for orbs, abilities, powerups, and crate ticks
                   </span>
                 </div>
                 <SwitchToggle
@@ -436,11 +436,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => playRetroLaserSound('ar')}
+                  onClick={() => playAbilitySound('storm')}
                   className="ob-btn ob-btn-secondary !h-8 !px-2 text-xs"
                 >
                   <Zap className="w-3.5 h-3.5 text-[#99A4B3]" strokeWidth={1.75} />
-                  <span>Laser</span>
+                  <span>Skill</span>
                 </button>
                 <button
                   type="button"
@@ -667,57 +667,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </h3>
               <p>
                 <span className="text-[#EEF2F7] font-medium">Steer:</span> Drag anywhere on the left
-                half of the screen (floating joystick) or aim with the cursor on desktop.
+                half of the screen (floating joystick) or steer with your cursor on desktop.
               </p>
               <p>
-                <span className="text-[#EEF2F7] font-medium">Boost &amp; fire:</span> Hold Boost (or
-                Shift) to sprint. Hold and drag Aim &amp; Fire to lock targets; press E or F for your
-                class ability.
+                <span className="text-[#EEF2F7] font-medium">Boost &amp; skill:</span> Hold Boost
+                (Left-click, Space, or Shift) to sprint and cut off rivals. Tap your Signature
+                Ability button (Right-click, E, or F) to trigger your snake&apos;s unique skill.
               </p>
             </div>
 
             <div className="ob-panel-inset p-3.5 space-y-2.5">
               <h3 className="text-sm font-medium text-[#EEF2F7] flex items-center gap-2">
                 <Crosshair className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
-                <span>Weapon classes</span>
+                <span>Signature snake abilities</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(['grenade', 'pistol', 'ar', 'sniper'] as const).map((wKey) => {
-                  const w = WEAPONS[wKey];
-                  return (
-                    <div
-                      key={wKey}
-                      className="p-2.5 rounded-lg bg-[#11161E] border border-[rgba(232,238,246,0.08)] flex items-start gap-2.5"
-                    >
-                      <WeaponArtwork weapon={wKey} size={32} />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-[#EEF2F7]">
-                            {w.name}
-                          </span>
-                          <span className="font-num text-[11px] font-medium text-[#E8A32A]">
-                            {w.damage} DMG
-                          </span>
-                        </div>
-                        <span className="text-xs text-[#6B7687] block mt-0.5">
-                          ×{w.ammo} ammo · {w.badge.toLowerCase()}
+                {Object.values(SNAKE_ABILITY_CONFIGS).map((ab) => (
+                  <div
+                    key={ab.archetype}
+                    className="p-2.5 rounded-lg bg-[#11161E] border border-[rgba(232,238,246,0.08)] flex items-start gap-2.5"
+                  >
+                    <div className="w-7 h-7 rounded-md bg-[#0A0D12] border border-[rgba(232,238,246,0.08)] flex items-center justify-center shrink-0 mt-0.5">
+                      <SkillIcon iconKey={ab.iconKey} size={15} color={ab.themeColor} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-[#EEF2F7] truncate">
+                          {ab.activeName}
+                        </span>
+                        <span className="font-num text-[10px] font-medium text-[#E8A32A] shrink-0">
+                          {ab.params.cooldown}s
                         </span>
                       </div>
+                      <span className="text-[11px] text-[#6B7687] block mt-0.5 leading-snug">
+                        {ab.activeShortDesc}
+                      </span>
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
             </div>
 
             <div className="ob-panel-inset p-3.5 space-y-1.5">
               <h3 className="text-sm font-medium text-[#EEF2F7] flex items-center gap-2">
                 <Shield className="w-4 h-4 text-[#99A4B3]" strokeWidth={1.75} />
-                <span>Bunkers, shields &amp; economy</span>
+                <span>Cutoffs, dodges &amp; arena cover</span>
               </h3>
               <p>
-                Shield cells add +100 HP barrier absorption. Arena bunkers block incoming rifle and
-                sniper rounds. Eliminations award cash bounties for the Armory and Supply Crates
-                ($1,000 per drop with duplicate cashback).
+                Force opponents into your body, carved monoliths, or hazard trails to harvest their
+                mass. Skimming past rival segments without colliding awards a Close Dodge bonus
+                (+15 score). Shield orbs grant +100 barrier absorption for high-risk plays.
               </p>
             </div>
           </div>

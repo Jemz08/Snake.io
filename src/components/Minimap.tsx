@@ -1,13 +1,11 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Snake, LootItem, MapObstacle, ShieldPowerup } from '../types';
-import { WEAPONS } from '../utils/weapons';
+import { Snake, MapObstacle, ShieldPowerup } from '../types';
 import { Maximize2, Minimize2, Radio } from 'lucide-react';
 
 interface MinimapProps {
   worldSize: number;
   player: Snake | null;
   snakes: Snake[];
-  loots: LootItem[];
   obstacles?: MapObstacle[];
   shields?: ShieldPowerup[];
   scale?: number;
@@ -18,7 +16,6 @@ export const Minimap: React.FC<MinimapProps> = ({
   worldSize,
   player,
   snakes,
-  loots,
   obstacles = [],
   shields = [],
   scale = 1.0,
@@ -42,7 +39,7 @@ export const Minimap: React.FC<MinimapProps> = ({
       }
       lastRenderTime = time;
 
-      sweepAngleRef.current = (sweepAngleRef.current + 0.04) % (Math.PI * 2);
+      sweepAngleRef.current = (sweepAngleRef.current + 0.035) % (Math.PI * 2);
       const canvas = canvasRef.current;
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
@@ -63,37 +60,31 @@ export const Minimap: React.FC<MinimapProps> = ({
         ctx.stroke();
       });
 
-      ctx.beginPath();
-      ctx.moveTo(center, 4);
-      ctx.lineTo(center, size - 4);
-      ctx.moveTo(4, center);
-      ctx.lineTo(size - 4, center);
-      ctx.stroke();
-
-      // Subtle Forged Gold radar sweep
+      // Subtle radar sweep
       const sweepAngle = sweepAngleRef.current;
       const sweepRadius = (size / 2) * 0.92;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(center, center);
       ctx.lineTo(center + Math.cos(sweepAngle) * sweepRadius, center + Math.sin(sweepAngle) * sweepRadius);
-      ctx.strokeStyle = 'rgba(232, 163, 42, 0.55)';
+      ctx.strokeStyle = 'rgba(232, 163, 42, 0.45)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
       ctx.beginPath();
       ctx.moveTo(center, center);
-      ctx.arc(center, center, sweepRadius, sweepAngle - 0.36, sweepAngle);
+      ctx.arc(center, center, sweepRadius, sweepAngle - 0.34, sweepAngle);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(232, 163, 42, 0.07)';
+      ctx.fillStyle = 'rgba(232, 163, 42, 0.06)';
       ctx.fill();
       ctx.restore();
 
+      // Arena monoliths & barriers
       for (const obs of obstacles) {
         const ox = obs.x * s;
         const oy = obs.y * s;
         ctx.fillStyle = 'rgba(33, 42, 56, 0.9)';
-        ctx.strokeStyle = 'rgba(153, 164, 179, 0.35)';
+        ctx.strokeStyle = 'rgba(153, 164, 179, 0.30)';
         ctx.lineWidth = 1;
 
         if (obs.shape === 'circle' && obs.radius) {
@@ -114,6 +105,7 @@ export const Minimap: React.FC<MinimapProps> = ({
         }
       }
 
+      // Shield orbs
       ctx.fillStyle = '#4DA6E8';
       for (const sh of shields) {
         ctx.beginPath();
@@ -121,22 +113,17 @@ export const Minimap: React.FC<MinimapProps> = ({
         ctx.fill();
       }
 
-      for (const loot of loots) {
-        const cfg = WEAPONS[loot.type];
-        ctx.fillStyle = cfg ? cfg.color : '#E8A32A';
-        ctx.fillRect(loot.x * s - 1.5, loot.y * s - 1.5, 3, 3);
-      }
-
+      // Rival snakes (highlight Boss / Bounty targets distinctly)
       for (const sn of snakes) {
-        if (sn.isDead || sn.isPlayer) continue;
+        if (sn.isDead || sn.isPlayer || (sn.cloakTimer && sn.cloakTimer > 0)) continue;
         const sx = sn.x * s;
         const sy = sn.y * s;
-        const isArmed = !!sn.weapon;
-        const blipRadius = isArmed ? 3 : 2.1;
-        ctx.fillStyle = isArmed ? '#E04F54' : '#E8A32A';
+        const isSpecialTarget = !!(sn.isBoss || sn.isBountyTarget);
+        const blipRadius = isSpecialTarget ? 3.2 : 2.1;
+        ctx.fillStyle = sn.isBoss ? '#E04F54' : sn.isBountyTarget ? '#E8A32A' : '#99A4B3';
 
         ctx.beginPath();
-        if (isArmed) {
+        if (isSpecialTarget) {
           ctx.moveTo(sx, sy - blipRadius);
           ctx.lineTo(sx + blipRadius, sy);
           ctx.lineTo(sx, sy + blipRadius);
@@ -148,6 +135,7 @@ export const Minimap: React.FC<MinimapProps> = ({
         ctx.fill();
       }
 
+      // Player heading arrow
       if (player && !player.isDead) {
         const px = player.x * s;
         const py = player.y * s;
@@ -171,7 +159,7 @@ export const Minimap: React.FC<MinimapProps> = ({
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, [worldSize, player, snakes, loots, obstacles, shields, mapSize, isExpanded]);
+  }, [worldSize, player, snakes, obstacles, shields, mapSize, isExpanded]);
 
   const activeEnemies = snakes.filter((s) => !s.isDead && !s.isPlayer).length;
 
@@ -210,7 +198,7 @@ export const Minimap: React.FC<MinimapProps> = ({
             <span className="w-1.5 h-1.5 rounded-full bg-[#EEF2F7] inline-block" /> You
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#E04F54] inline-block" /> Armed
+            <span className="w-1.5 h-1.5 rounded-full bg-[#E8A32A] inline-block" /> Rival
           </span>
           <span className="flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[#4DA6E8] inline-block" /> Shield

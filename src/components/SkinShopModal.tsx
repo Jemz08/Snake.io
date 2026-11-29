@@ -6,7 +6,8 @@ import { EMOTES, getEmoteById } from '../utils/emotes';
 import { SnakePreviewCanvas } from './SnakePreviewCanvas';
 import { DeathEffectPreviewCanvas } from './DeathEffectPreviewCanvas';
 import { SnakeAvatar } from './SnakeAvatar';
-import { ModalShell } from './ui/OrdnancePrimitives';
+import { ModalShell, SkillIcon } from './ui/OrdnancePrimitives';
+import { getSnakeAbilityConfig } from '../game/abilities/abilityConfig';
 import {
   Coins,
   Check,
@@ -44,25 +45,6 @@ interface SkinShopModalProps {
   onOpenCrate?: () => void;
   initialTab?: 'skins' | 'death-effects' | 'taunts';
 }
-
-const ARCHETYPE_TRAITS: Record<string, { role: string; combat: string }> = {
-  phoenix: { role: 'Burst survivor', combat: 'Fire trail burns chasers · 1x explosive rebirth' },
-  frost: { role: 'Crowd control', combat: 'Ice trail slows enemies · Shots stack freeze' },
-  venom: { role: 'Damage over time', combat: 'Toxic trail · Shots inflict corrosion' },
-  storm: { role: 'Chain assault', combat: 'Arc lightning shots · Boost shocks nearby snakes' },
-  phantom: { role: 'Infiltrator', combat: 'Phase-shift passes cleanly through obstacles' },
-  vampire: { role: 'Drain tank', combat: 'Restores HP on eliminations' },
-  chrono: { role: 'Temporal warden', combat: 'Time-slow distortion field around head' },
-  ninja: { role: 'Melee assassin', combat: 'Dash-slash melee strike · Smoke escape' },
-  crystal: { role: 'Juggernaut', combat: '-30% incoming damage · Reflects stray shots' },
-  alien: { role: 'Shield breaker', combat: 'Acid burst melts enemy energy shields' },
-  angel: { role: 'Guardian', combat: 'Deflection shield · Out-of-combat HP regen' },
-  devil: { role: 'Berserker', combat: 'Damage scales per kill · Hellfire ring burst' },
-  blackhole: { role: 'Singularity', combat: 'Gravitational vortex pulls pickups & rivals' },
-  robot: { role: 'Heavy titan', combat: 'Overclock +75% fire rate · Auto-repair pulses' },
-  dragon: { role: 'Armored wyrm', combat: 'Scale armor mitigation · Flame breath cone' },
-  cyber: { role: 'Tactical recon', combat: 'Decoy projection · High turn agility' },
-};
 
 const ARCHETYPE_FILTERS = [
   { id: 'all', label: 'All', avatarId: '' },
@@ -475,16 +457,37 @@ export const SkinShopModal: React.FC<SkinShopModalProps> = ({
                   </p>
                 </div>
 
-                {ARCHETYPE_TRAITS[inspectingSkin.archetype || 'cyber'] && (
-                  <div className="p-3 rounded-lg bg-[#11161E] border border-[rgba(232,238,246,0.08)]">
-                    <span className="text-xs font-medium text-[#E8A32A] block">
-                      {ARCHETYPE_TRAITS[inspectingSkin.archetype || 'cyber'].role}
-                    </span>
-                    <span className="text-xs text-[#99A4B3] mt-0.5 block leading-relaxed">
-                      {ARCHETYPE_TRAITS[inspectingSkin.archetype || 'cyber'].combat}
-                    </span>
-                  </div>
-                )}
+                {(() => {
+                  const cfg = getSnakeAbilityConfig(inspectingSkin.archetype || 'cyber');
+                  return (
+                    <div className="p-3 rounded-lg bg-[#11161E] border border-[rgba(232,238,246,0.08)] space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="w-6 h-6 rounded-md bg-[#0A0D12] border border-[rgba(232,238,246,0.08)] flex items-center justify-center shrink-0"
+                          >
+                            <SkillIcon iconKey={cfg.iconKey} size={14} color={cfg.themeColor} />
+                          </span>
+                          <span className="text-xs font-medium text-[#EEF2F7] truncate">
+                            {cfg.activeName}
+                          </span>
+                        </div>
+                        <span className="font-num text-[11px] text-[#E8A32A] shrink-0">
+                          {cfg.params.cooldown}s CD
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-medium text-[#6B7687] block">
+                        {cfg.role}
+                      </span>
+                      <span className="text-xs text-[#99A4B3] block leading-relaxed">
+                        {cfg.activeShortDesc}
+                      </span>
+                      <span className="text-[11px] text-[#6B7687] block leading-snug pt-0.5">
+                        Counterplay: {cfg.counterplay}
+                      </span>
+                    </div>
+                  );
+                })()}
 
                 <SnakePreviewCanvas skin={inspectingSkin} width={300} height={136} />
               </div>

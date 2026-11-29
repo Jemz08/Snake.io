@@ -1,7 +1,25 @@
 import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
-import { GameMode, WeaponType } from '../../types';
-import { MODE_ICON_URLS, WEAPON_ICON_URLS } from '../../utils/uiAssets';
+import {
+  X,
+  Feather,
+  Flame,
+  Sparkles,
+  Gauge,
+  Wind,
+  Radio,
+  Sun,
+  Snowflake,
+  Droplets,
+  Zap,
+  Ghost,
+  Eye,
+  Clock,
+  Users,
+  Shield,
+  Orbit,
+} from 'lucide-react';
+import { GameMode, SkillIconKey } from '../../types';
+import { MODE_ICON_URLS } from '../../utils/uiAssets';
 import { playRetroButtonClick } from '../../utils/audio';
 
 interface ModalShellProps {
@@ -69,7 +87,6 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         className={`relative w-full ${maxWidthClass} ob-panel-solid flex flex-col max-h-[90dvh] overflow-hidden text-[#EEF2F7] ui-modal-dialog`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header — 56px clean bar with signature 2px vertical registration notch */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-5 h-14 border-b border-[rgba(232,238,246,0.08)] bg-[#0E1219] shrink-0 min-w-0">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <span
@@ -119,12 +136,10 @@ export const ModalShell: React.FC<ModalShellProps> = ({
           </div>
         </div>
 
-        {/* Body */}
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {children}
         </div>
 
-        {/* Optional Action Footer */}
         {footer && (
           <div className="px-4 py-3 sm:px-5 border-t border-[rgba(232,238,246,0.08)] bg-[#0E1219] shrink-0">
             {footer}
@@ -154,21 +169,62 @@ export const ModeEmblem: React.FC<ModeEmblemProps> = ({ mode, size = 24, classNa
   />
 );
 
-interface WeaponArtworkProps {
-  weapon: Exclude<WeaponType, null> | 'boost' | 'shield';
+interface SkillIconProps {
+  iconKey: SkillIconKey;
   size?: number;
   className?: string;
+  color?: string;
 }
 
-export const WeaponArtwork: React.FC<WeaponArtworkProps> = ({ weapon, size = 24, className = '' }) => (
-  <img
-    src={WEAPON_ICON_URLS[weapon]}
-    alt=""
-    aria-hidden="true"
-    width={size}
-    height={size}
-    draggable={false}
-    className={`object-contain shrink-0 select-none ${className}`}
-    style={{ width: size, height: size }}
-  />
-);
+/**
+ * Distinct vector emblem for each of the 16 snake signature skills.
+ */
+export const SkillIcon: React.FC<SkillIconProps> = ({
+  iconKey,
+  size = 18,
+  className = '',
+  color,
+}) => {
+  const props = {
+    size,
+    strokeWidth: 1.85,
+    className: `shrink-0 ${className}`,
+    style: color ? { color } : undefined,
+  };
+  switch (iconKey) {
+    case 'angel_dash':
+      return <Feather {...props} />;
+    case 'devil_rage':
+      return <Flame {...props} />;
+    case 'void_blink':
+      return <Sparkles {...props} />;
+    case 'robot_overdrive':
+      return <Gauge {...props} />;
+    case 'dragon_breath':
+      return <Wind {...props} />;
+    case 'cyber_pulse':
+      return <Radio {...props} />;
+    case 'phoenix_rebirth':
+      return <Sun {...props} />;
+    case 'frost_field':
+      return <Snowflake {...props} />;
+    case 'venom_trail':
+      return <Droplets {...props} />;
+    case 'storm_strike':
+      return <Zap {...props} />;
+    case 'phantom_phase':
+      return <Ghost {...props} />;
+    case 'vampire_hunt':
+      return <Eye {...props} />;
+    case 'chrono_warp':
+      return <Clock {...props} />;
+    case 'ninja_clone':
+      return <Users {...props} />;
+    case 'crystal_shield':
+      return <Shield {...props} />;
+    case 'alien_gravity':
+      return <Orbit {...props} />;
+    default:
+      return <Zap {...props} />;
+  }
+};
