@@ -7,6 +7,7 @@ import {
   Particle,
   ShadowClone,
   Snake,
+  SnakeArchetype,
   TrailHazard,
 } from '../../types';
 import { getSnakeAbilityConfig } from './abilityConfig';
@@ -32,7 +33,10 @@ export interface AbilityEngineContext {
   ) => void;
   pushFeedback: (banner: Omit<CombatFeedbackBanner, 'id' | 'time'>) => void;
   triggerCameraShake: (intensity: number) => void;
-  onAbilityActivated?: (snake: Snake) => void;
+  onAbilityActivated?: (snake: Snake, worldX?: number, worldY?: number) => void;
+  onAbilityExpired?: (snake: Snake) => void;
+  onSpecialVfx?: (kind: 'rebirth' | 'deflect', snake: Snake) => void;
+  onWorldSkillImpact?: (archetype: SnakeArchetype, x: number, y: number, ownerId: string) => void;
 }
 
 /**
@@ -56,7 +60,8 @@ export class AbilitySystem {
     snake.abilityStartFlash = 0.4;
 
     playAbilitySound(archetype);
-    ctx.onAbilityActivated?.(snake);
+    let fxX = head.x;
+    let fxY = head.y;
 
     if (snake.isPlayer) {
       ctx.pushFeedback({
@@ -522,6 +527,8 @@ export class AbilitySystem {
         // ALIEN — Gravity Well: deploy anchored cosmic singularity ahead
         const gx = Math.max(80, Math.min(ctx.worldSize - 80, head.x + Math.cos(snake.angle) * params.range));
         const gy = Math.max(80, Math.min(ctx.worldSize - 80, head.y + Math.sin(snake.angle) * params.range));
+        fxX = gx;
+        fxY = gy;
         ctx.abilityZones.push({
           id: ctx.nextId(),
           ownerId: snake.id,
@@ -540,6 +547,7 @@ export class AbilitySystem {
       }
     }
 
+    ctx.onAbilityActivated?.(snake, fxX, fxY);
     return true;
   }
 
@@ -610,6 +618,7 @@ export class AbilitySystem {
       });
     }
 
+    ctx.onSpecialVfx?.('deflect', snake);
     return true;
   }
 
@@ -673,6 +682,7 @@ export class AbilitySystem {
       maxLife: 65,
     });
 
+    ctx.onSpecialVfx?.('rebirth', victim);
     return true;
   }
 
@@ -727,6 +737,7 @@ export class AbilitySystem {
             shape: 'circle',
           });
         }
+        ctx.onWorldSkillImpact?.('blackhole', head.x, head.y, snake.id);
       }
     }
 
@@ -903,6 +914,7 @@ export class AbilitySystem {
       // Handle ability expiration cleanly
       if (snake.abilityActiveTimer === 0) {
         snake.abilityEndFlash = 0.35;
+        ctx.onAbilityExpired?.(snake);
         if (archetype === 'phantom') snake.isPhasing = false;
         else if (archetype === 'crystal') snake.crystalShieldCharges = 0;
         else if (archetype === 'chrono') snake.chronoBubbleActive = false;
@@ -1086,6 +1098,7 @@ export class AbilitySystem {
         if (z.delayTimer === 0) {
           z.triggered = true;
           playExplosionSound();
+          ctx.onWorldSkillImpact?.('storm', z.x, z.y, z.ownerId);
           ctx.explosions.push({
             id: ctx.nextId(),
             x: z.x,

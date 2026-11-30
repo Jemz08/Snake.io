@@ -140,6 +140,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       const viewW = width / cam.zoom;
       const viewH = height / cam.zoom;
+      const vfxQuality = settings.vfxQuality || 'high';
+      engine.pixelVfx.setFocusPoint(cam.x, cam.y);
       renderer.setViewport(cam.x, cam.y, viewW, viewH);
       renderer.clear(canvas.width, canvas.height);
 
@@ -153,6 +155,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // Layer 1: Atmospheric Themed Arena Ground, Terrain Patches, Props, Boundary & Motes
       renderer.drawArenaEnvironment(engine.arenaWorld, cam.x, cam.y, viewW, viewH, timeSec);
+      renderer.drawPixelVfxLayer(engine.pixelVfx, 'background');
 
       // Layer 2: Elemental Trail Hazards & World Ability Zones (Frost Field, Gravity Well, Thunder Strike, Pulse Wave)
       renderer.drawTrailHazards(engine.trailHazards);
@@ -166,17 +169,27 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       renderer.drawObstacles(engine.obstacles, engine.arenaTheme, timeSec);
       renderer.drawShields(engine.shields);
 
-      // Layer 5: Ninja Shadow Clones, Explosions & Particles
+      // Layer 5: World-Space Crisp Pixel VFX (orb pops, death dissolutions, world skill impacts)
+      renderer.drawPixelVfxLayer(engine.pixelVfx, 'world');
+
+      // Layer 6: Ninja Shadow Clones, Explosions & Legacy Particles
       renderer.drawShadowClones(engine.shadowClones, timeSec);
       renderer.drawExplosions(engine.explosions);
       renderer.drawParticles(engine.particles);
 
-      // Layer 6: All 3D Armored Serpents + 16 Bespoke Skill Visuals
+      // Layer 7: Behind-Snake Pixel VFX (movement-reactive trails, boost streaks, respawn halos)
+      renderer.drawPixelVfxLayer(engine.pixelVfx, 'snake-behind');
+
+      // Layer 8: All 3D Armored Serpents + 16 Bespoke Elemental Auras + Signature Skill Visuals
       for (let i = 0; i < engine.snakes.length; i++) {
-        renderer.drawSnake(engine.snakes[i], engine.snakes, timeSec);
+        renderer.drawSnake(engine.snakes[i], engine.snakes, timeSec, vfxQuality, cam.x, cam.y);
       }
 
-      // Layer 7: Crisp World Popups
+      // Layer 9: Above-Snake & Foreground Crisp Pixel VFX (skill bursts, deflects, level-up celebrations)
+      renderer.drawPixelVfxLayer(engine.pixelVfx, 'snake-above');
+      renderer.drawPixelVfxLayer(engine.pixelVfx, 'foreground');
+
+      // Layer 10: Crisp World Popups
       renderer.drawDamagePopups(engine.damagePopups);
 
       ctx.restore();

@@ -268,6 +268,58 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               />
             </div>
 
+            <div className="ob-panel-inset p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-medium text-sm text-[#EEF2F7] block">
+                    VFX &amp; aura quality
+                  </span>
+                  <span className="text-xs text-[#99A4B3] block mt-0.5">
+                    Controls elemental auras, pixel-art VFX density, and trail pools.
+                  </span>
+                </div>
+                <span className="font-num text-xs font-medium text-[#E8A32A] shrink-0 uppercase">
+                  {settings.vfxQuality || 'high'}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: 'low', label: 'Low', hint: 'Minimal auras' },
+                    { id: 'medium', label: 'Medium', hint: 'Mobile balanced' },
+                    { id: 'high', label: 'High', hint: 'Full pixel VFX' },
+                  ] as const
+                ).map((opt) => {
+                  const isSelected = (settings.vfxQuality || 'high') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      id={`btn-vfx-quality-${opt.id}`}
+                      type="button"
+                      onClick={() => {
+                        playRetroButtonClick();
+                        onUpdateSettings({ vfxQuality: opt.id });
+                      }}
+                      className={`py-2 px-2 rounded-lg border text-center transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#E8A32A] border-[#F5B43D] text-[#0A0D12]'
+                          : 'bg-[#11161E] border-[rgba(232,238,246,0.08)] text-[#EEF2F7] hover:bg-[#19202B]'
+                      }`}
+                    >
+                      <span className="text-xs font-semibold block leading-none">{opt.label}</span>
+                      <span
+                        className={`text-[10px] block mt-1 ${
+                          isSelected ? 'text-[#0A0D12]/80' : 'text-[#6B7687]'
+                        }`}
+                      >
+                        {opt.hint}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="ob-panel-inset p-3.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <span className="font-medium text-sm text-[#EEF2F7] block">

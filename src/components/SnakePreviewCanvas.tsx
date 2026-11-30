@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { SkinDef, Snake } from '../types';
 import { GameRenderer } from '../game/GameRenderer';
+import { getSettings } from '../utils/settings';
 
 interface SnakePreviewCanvasProps {
   skin: SkinDef;
@@ -125,7 +126,8 @@ export const SnakePreviewCanvas: React.FC<SnakePreviewCanvasProps> = ({
         accentColor: skin.accentColor,
       };
 
-      renderer.drawSnake(mockSnake);
+      const vfxQuality = getSettings().vfxQuality || 'high';
+      renderer.drawSnake(mockSnake, [], time, vfxQuality);
       animId = requestAnimationFrame(render);
     };
 

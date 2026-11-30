@@ -3702,40 +3702,296 @@ function bakeTailSprite(arch: SnakeArchetype, pal: ArchetypePalette): CanvasLike
         edgeAlpha: 0.72,
       }
     );
-  } else {
-    // Bold sculpted armored chevron tail spear/blade (angel, devil, blackhole, dragon, cyber, venom, storm, vampire)
-    const tipGlow =
-      arch === 'blackhole' || arch === 'cyber' || arch === 'venom' || arch === 'storm';
-    if (tipGlow) {
-      drawBakedGlow(ctx, cx - S * 2.15, cy, S * 1.38, pal.glowMain, 0.68);
-    }
-
+  } else if (arch === 'angel') {
+    // Fanned Pearl-Gold Seraph Feather Plume Tail
+    drawBakedGlow(ctx, cx - S * 1.9, cy, S * 1.45, pal.glowMain, 0.55);
+    // Outer twin splayed pinion feathers
     drawSymFacet3D(
       ctx,
       [
-        [0.52, -0.72, 0.56],
-        [-0.68, -1.12, 0.44],
-        [-3.68, 0, 0.48],
-        [-1.08, 0, 0.84],
+        [0.48, -0.35, 0.72],
+        [-0.75, -1.28, 0.54],
+        [-2.75, -1.16, 0.42],
+        [-1.95, -0.22, 0.64],
       ],
       cx,
       cy,
       S,
-      tipGlow ? { ...trimMat, emissive: pal.glowMain, emissiveAmt: 0.46 } : trimMat
+      { ...armorMat, gloss: 0.82, edgeColor: pal.trimLight, edgeAlpha: 0.72 }
     );
-
+    // Central elongated golden-rimmed seraph tail plume
     drawSymFacet3D(
       ctx,
       [
-        [0.78, 0, 0.96],
-        [0.26, -0.80, 0.62],
-        [-1.48, -0.44, 0.50],
-        [-3.08, 0, 0.58],
+        [0.80, 0, 0.98],
+        [0.10, -0.74, 0.70],
+        [-2.10, -0.58, 0.56],
+        [-3.95, 0, 0.52],
+      ],
+      cx,
+      cy,
+      S,
+      { ...armorMat, light: '#ffffff', edgeColor: pal.trimLight, edgeAlpha: 0.75 }
+    );
+    // Golden central quill ridge
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.62, 0, 1.04],
+        [-0.85, -0.18, 0.88],
+        [-3.55, 0, 0.68],
+      ],
+      cx,
+      cy,
+      S,
+      { ...trimMat, emissive: pal.glowMain, emissiveAmt: 0.4 }
+    );
+  } else if (arch === 'devil') {
+    // Barbed Obsidian-Crimson Demon Spade Tail
+    drawBakedGlow(ctx, cx - S * 2.45, cy, S * 1.35, pal.glowMain, 0.65);
+    // Narrow armored tail shaft
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.76, 0, 0.94],
+        [0.24, -0.74, 0.58],
+        [-1.85, -0.26, 0.54],
+        [-1.95, 0, 0.82],
       ],
       cx,
       cy,
       S,
       armorMat
+    );
+    // Flared barbed infernal spade tip
+    drawSymFacet3D(
+      ctx,
+      [
+        [-1.55, 0, 0.96],
+        [-1.12, -1.24, 0.62],
+        [-2.25, -0.82, 0.66],
+        [-3.92, 0, 0.56],
+      ],
+      cx,
+      cy,
+      S,
+      { ...trimMat, base: pal.trimBase, emissive: pal.glowMain, emissiveAmt: 0.5 }
+    );
+  } else if (arch === 'blackhole') {
+    // Twin-Pronged Singularity Crescent Tail cradling a floating Void Orb!
+    drawBakedGlow(ctx, cx - S * 2.5, cy, S * 1.6, pal.glowMain, 0.78);
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.74, 0, 0.92],
+        [0.18, -0.86, 0.56],
+        [-1.65, -1.16, 0.52],
+        [-3.42, -0.76, 0.44],
+        [-2.18, -0.46, 0.64],
+        [-1.18, 0, 0.82],
+      ],
+      cx,
+      cy,
+      S,
+      armorMat
+    );
+    // Floating pitch-black singularity pearl with blazing violet photon ring
+    ctx.save();
+    ctx.fillStyle = '#05030b';
+    ctx.beginPath();
+    ctx.arc(cx - S * 2.52, cy, S * 0.52, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = pal.glowAlt;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+    ctx.restore();
+  } else if (arch === 'dragon') {
+    // Spiked Obsidian Draconic Ridge Club with glowing magma dorsal vents
+    drawBakedGlow(ctx, cx - S * 2.0, cy, S * 1.45, pal.glowMain, 0.64);
+    // Lateral bone spikes
+    drawSymFacet3D(
+      ctx,
+      [
+        [-0.20, -0.58, 0.54],
+        [-0.95, -1.35, 0.46],
+        [-1.48, -0.52, 0.62],
+      ],
+      cx,
+      cy,
+      S,
+      trimMat
+    );
+    drawSymFacet3D(
+      ctx,
+      [
+        [-1.35, -0.46, 0.54],
+        [-2.15, -1.18, 0.44],
+        [-2.62, -0.34, 0.56],
+      ],
+      cx,
+      cy,
+      S,
+      trimMat
+    );
+    // Armored tapered tail keel
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.80, 0, 0.98],
+        [0.24, -0.86, 0.64],
+        [-1.88, -0.52, 0.54],
+        [-3.82, 0, 0.58],
+      ],
+      cx,
+      cy,
+      S,
+      armorMat
+    );
+    // Glowing furnace spine fissure
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.35, 0, 1.04],
+        [-1.45, -0.22, 0.86],
+        [-3.18, 0, 0.72],
+      ],
+      cx,
+      cy,
+      S,
+      { base: pal.glowMain, light: '#fef08a', dark: pal.trimDark, emissive: pal.glowMain, emissiveAmt: 0.72 }
+    );
+  } else if (arch === 'cyber') {
+    // Twin-Pronged Digital Data-Fin with neon cyan-magenta holo-core
+    drawBakedGlow(ctx, cx - S * 2.15, cy, S * 1.48, pal.glowMain, 0.72);
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.74, 0, 0.94],
+        [0.22, -0.84, 0.62],
+        [-1.55, -0.96, 0.52],
+        [-3.55, -0.54, 0.46],
+        [-2.35, -0.22, 0.66],
+        [-1.12, 0, 0.86],
+      ],
+      cx,
+      cy,
+      S,
+      armorMat
+    );
+    // Glowing recessed neon data trace along blade
+    drawSymFacet3D(
+      ctx,
+      [
+        [-0.75, -0.22, 0.86],
+        [-2.95, -0.52, 0.64],
+        [-2.45, -0.24, 0.76],
+      ],
+      cx,
+      cy,
+      S,
+      { base: pal.glowMain, light: '#ffffff', dark: pal.glowAlt, emissive: pal.glowMain, emissiveAmt: 0.78 }
+    );
+  } else if (arch === 'venom') {
+    // Bulging Emerald Venom Sac + Curved Serrated Acid Stinger
+    drawBakedGlow(ctx, cx - S * 2.3, cy, S * 1.45, pal.glowMain, 0.68);
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.74, 0, 0.94],
+        [0.12, -0.98, 0.66],
+        [-1.52, -0.78, 0.58],
+        [-1.95, 0, 0.88],
+      ],
+      cx,
+      cy,
+      S,
+      armorMat
+    );
+    // Translucent acid sac bulb + wicked stinger needle
+    drawSymFacet3D(
+      ctx,
+      [
+        [-1.25, 0, 1.02],
+        [-1.65, -0.64, 0.74],
+        [-3.88, 0, 0.52],
+      ],
+      cx,
+      cy,
+      S,
+      {
+        base: pal.glowMain,
+        light: '#ecfccb',
+        dark: pal.armorDark,
+        gloss: 0.95,
+        emissive: pal.glowMain,
+        emissiveAmt: 0.58,
+        edgeColor: '#d9f99d',
+        edgeAlpha: 0.85,
+      }
+    );
+  } else if (arch === 'storm') {
+    // Forked Tesla Arc Conductor Tail (twin jagged lightning prongs + charged core)
+    drawBakedGlow(ctx, cx - S * 2.25, cy, S * 1.55, pal.glowMain, 0.78);
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.76, 0, 0.94],
+        [0.28, -0.82, 0.60],
+        [-1.42, -0.58, 0.54],
+        [-1.65, 0, 0.86],
+      ],
+      cx,
+      cy,
+      S,
+      armorMat
+    );
+    // Twin jagged conductor prongs
+    drawSymFacet3D(
+      ctx,
+      [
+        [-1.12, -0.24, 0.82],
+        [-2.35, -1.08, 0.62],
+        [-3.78, -0.42, 0.52],
+        [-2.58, -0.46, 0.72],
+        [-1.58, 0, 0.92],
+      ],
+      cx,
+      cy,
+      S,
+      { ...trimMat, emissive: pal.glowMain, emissiveAmt: 0.65, edgeColor: '#ffffff', edgeAlpha: 0.88 }
+    );
+  } else {
+    // VAMPIRE — Scalloped Crimson-Obsidian Twin Bat-Wing Tail Fin
+    drawBakedGlow(ctx, cx - S * 1.95, cy, S * 1.38, pal.glowMain, 0.62);
+    // Sweeping scalloped bat-wing membranes
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.45, -0.42, 0.74],
+        [-0.88, -1.42, 0.54],
+        [-2.18, -1.02, 0.48],
+        [-1.72, -0.48, 0.62],
+        [-3.45, -0.42, 0.44],
+        [-2.45, 0, 0.78],
+      ],
+      cx,
+      cy,
+      S,
+      { ...armorMat, base: pal.trimDark, light: pal.trimBase, edgeColor: pal.glowMain, edgeAlpha: 0.68 }
+    );
+    // Central scarlet-edged stiletto tail spine
+    drawSymFacet3D(
+      ctx,
+      [
+        [0.80, 0, 0.98],
+        [0.20, -0.62, 0.70],
+        [-1.85, -0.26, 0.64],
+        [-3.90, 0, 0.58],
+      ],
+      cx,
+      cy,
+      S,
+      { ...trimMat, emissive: pal.glowMain, emissiveAmt: 0.44 }
     );
   }
 
@@ -4106,7 +4362,7 @@ export class SnakeModelRenderer {
 
   private drawLiveArchetypeAccents(
     ctx: CanvasRenderingContext2D,
-    _snake: Snake,
+    snake: Snake,
     rig: CachedSnakeRig,
     poses: Array<{ x: number; y: number; angle: number; r: number; idx: number }>,
     baseRadius: number,
@@ -4115,9 +4371,10 @@ export class SnakeModelRenderer {
   ): void {
     if (poses.length < 3) return;
     const arch = rig.archetype;
+    const boostBoost = snake.isBoosting ? 1.25 : 1.0;
 
     if (arch === 'storm') {
-      // Vivid branching electric-blue lightning bolts crackling dramatically along BOTH mid-body flanks!
+      // Branching electric-blue lightning bolts crackling along BOTH mid-body flanks
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -4137,18 +4394,21 @@ export class SnakeModelRenderer {
           const p = poses[k];
           const nx = -Math.sin(p.angle) * def.side;
           const ny = Math.cos(p.angle) * def.side;
-          const midLift = k === startIdx || k === endIdx ? 0.68 : 1.48 + Math.sin(now * 0.03 + k * 5.7 + b * 2.1 + seed) * 0.42;
+          const midLift =
+            k === startIdx || k === endIdx
+              ? 0.68
+              : 1.44 + Math.sin(now * 0.03 + k * 5.7 + b * 2.1 + seed) * 0.38;
           const bx = p.x + nx * p.r * midLift;
           const by = p.y + ny * p.r * midLift;
           if (k === startIdx) ctx.moveTo(bx, by);
           else ctx.lineTo(bx, by);
         }
-        ctx.strokeStyle = withAlpha(rig.palette.glowMain, 0.78);
-        ctx.lineWidth = Math.max(2.2, baseRadius * 0.16);
+        ctx.strokeStyle = withAlpha(rig.palette.glowMain, 0.76);
+        ctx.lineWidth = Math.max(2.0, baseRadius * 0.15);
         ctx.stroke();
 
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
-        ctx.lineWidth = Math.max(0.9, baseRadius * 0.06);
+        ctx.lineWidth = Math.max(0.85, baseRadius * 0.055);
         ctx.stroke();
       }
       ctx.restore();
@@ -4162,16 +4422,16 @@ export class SnakeModelRenderer {
         const drift = (now * 0.002 + k * 0.37 + seed) % 1;
         const nx = -Math.sin(p.angle) * side;
         const ny = Math.cos(p.angle) * side;
-        const dist = p.r * (1.1 + drift * 0.75);
-        const ex = p.x + nx * dist - Math.cos(p.angle) * drift * p.r * 0.6;
-        const ey = p.y + ny * dist - Math.sin(p.angle) * drift * p.r * 0.6;
-        const alpha = Math.sin(drift * Math.PI) * 0.88;
+        const dist = p.r * (1.05 + drift * 0.68);
+        const ex = p.x + nx * dist - Math.cos(p.angle) * drift * p.r * 0.55;
+        const ey = p.y + ny * dist - Math.sin(p.angle) * drift * p.r * 0.55;
+        const alpha = Math.sin(drift * Math.PI) * 0.86;
         ctx.fillStyle =
           k % 2 === 0
             ? `rgba(254,240,138,${alpha.toFixed(2)})`
             : `rgba(251,146,60,${alpha.toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(ex, ey, Math.max(1.6, p.r * 0.15 * (1 - drift * 0.4)), 0, Math.PI * 2);
+        ctx.arc(ex, ey, Math.max(1.5, p.r * 0.14 * (1 - drift * 0.4)), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -4185,10 +4445,10 @@ export class SnakeModelRenderer {
         const side = k % 2 === 0 ? 1 : -1;
         const nx = -Math.sin(p.angle) * side;
         const ny = Math.cos(p.angle) * side;
-        const sx = p.x + nx * p.r * 1.25;
-        const sy = p.y + ny * p.r * 1.25;
-        const r = Math.max(2.4, p.r * 0.26 * tw);
-        ctx.strokeStyle = `rgba(255,255,255,${(tw * 0.88).toFixed(2)})`;
+        const sx = p.x + nx * p.r * 1.2;
+        const sy = p.y + ny * p.r * 1.2;
+        const r = Math.max(2.2, p.r * 0.24 * tw);
+        ctx.strokeStyle = `rgba(255,255,255,${(tw * 0.86).toFixed(2)})`;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(sx - r, sy);
@@ -4201,6 +4461,175 @@ export class SnakeModelRenderer {
         ctx.lineTo(sx + r * 0.7, sy - r * 0.7);
         ctx.stroke();
       }
+      ctx.restore();
+    } else if (arch === 'angel') {
+      // Pearl-gold dorsal starlight pinpoints along feathered spine
+      ctx.save();
+      const step = Math.max(2, Math.floor(poses.length / 5));
+      for (let i = 1; i < poses.length - 1; i += step) {
+        const p = poses[i];
+        const tw = 0.45 + 0.55 * Math.sin(now * 0.0042 - i * 0.8 + seed);
+        const r = Math.max(2.0, p.r * 0.22 * tw);
+        ctx.fillStyle = `rgba(255,251,235,${(0.75 * tw).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - r);
+        ctx.lineTo(p.x + r * 0.35, p.y - r * 0.35);
+        ctx.lineTo(p.x + r, p.y);
+        ctx.lineTo(p.x + r * 0.35, p.y + r * 0.35);
+        ctx.lineTo(p.x, p.y + r);
+        ctx.lineTo(p.x - r * 0.35, p.y + r * 0.35);
+        ctx.lineTo(p.x - r, p.y);
+        ctx.lineTo(p.x - r * 0.35, p.y - r * 0.35);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (arch === 'devil' || arch === 'dragon') {
+      // Breathing molten furnace spine vents traveling head-to-tail
+      ctx.save();
+      const step = Math.max(2, Math.floor(poses.length / 6));
+      for (let i = 1; i < poses.length - 1; i += step) {
+        const p = poses[i];
+        const heat = 0.4 + 0.6 * Math.sin(now * 0.0055 * boostBoost - i * 0.75 + seed);
+        const len = p.r * 0.46;
+        const vx = Math.cos(p.angle) * len * 0.5;
+        const vy = Math.sin(p.angle) * len * 0.5;
+        ctx.strokeStyle =
+          arch === 'devil'
+            ? `rgba(249,115,22,${(0.78 * heat).toFixed(2)})`
+            : `rgba(250,204,21,${(0.82 * heat).toFixed(2)})`;
+        ctx.lineWidth = Math.max(1.5, p.r * 0.14);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x - vx, p.y - vy);
+        ctx.lineTo(p.x + vx, p.y + vy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (arch === 'blackhole') {
+      // Orbiting dark-violet photon flecks pulled closely around mid-body
+      ctx.save();
+      const count = Math.min(4, Math.floor(poses.length / 3));
+      for (let k = 0; k < count; k++) {
+        const pi = Math.min(poses.length - 1, 2 + k * 3);
+        const p = poses[pi];
+        const a = now * 0.0045 + k * 1.9 + seed;
+        const px = p.x + Math.cos(a) * p.r * 0.96;
+        const py = p.y + Math.sin(a) * p.r * 0.96;
+        ctx.fillStyle = k % 2 === 0 ? 'rgba(196,181,253,0.85)' : 'rgba(124,58,237,0.85)';
+        ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+      }
+      ctx.restore();
+    } else if (arch === 'robot' || arch === 'cyber') {
+      // Traveling crisp telemetry LED pulse running smoothly down the armored spine
+      ctx.save();
+      const pulsePos = ((now * 0.006 * boostBoost + seed) % 1) * (poses.length - 1);
+      for (let i = 1; i < poses.length - 1; i++) {
+        const dist = Math.abs(i - pulsePos);
+        if (dist > 2.2) continue;
+        const p = poses[i];
+        const glow = 1 - dist / 2.2;
+        const nx = -Math.sin(p.angle) * p.r * 0.42;
+        const ny = Math.cos(p.angle) * p.r * 0.42;
+        ctx.fillStyle =
+          arch === 'cyber'
+            ? i % 2 === 0
+              ? `rgba(34,211,238,${(0.9 * glow).toFixed(2)})`
+              : `rgba(236,72,153,${(0.85 * glow).toFixed(2)})`
+            : `rgba(125,211,252,${(0.9 * glow).toFixed(2)})`;
+        ctx.fillRect(p.x + nx - 1.5, p.y + ny - 1.5, 3, 3);
+        ctx.fillRect(p.x - nx - 1.5, p.y - ny - 1.5, 3, 3);
+      }
+      ctx.restore();
+    } else if (arch === 'venom' || arch === 'alien') {
+      // Pulsing bioluminescent acid/spore nodes embedded along the dorsal ridge
+      ctx.save();
+      const step = Math.max(2, Math.floor(poses.length / 5));
+      for (let i = 1; i < poses.length - 1; i += step) {
+        const p = poses[i];
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.005 - i * 1.1 + seed);
+        ctx.fillStyle =
+          arch === 'venom'
+            ? `rgba(190,242,100,${(0.75 * pulse).toFixed(2)})`
+            : `rgba(45,212,191,${(0.8 * pulse).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(1.6, p.r * 0.16 * (0.7 + pulse * 0.4)), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (arch === 'crystal') {
+      // Sharp prismatic cyan/pink specular gleams flashing across crystal facets
+      ctx.save();
+      const step = Math.max(2, Math.floor(poses.length / 5));
+      for (let i = 1; i < poses.length - 1; i += step) {
+        const p = poses[i];
+        const glint = Math.max(0, Math.sin(now * 0.0048 + i * 1.6 + seed));
+        if (glint < 0.4) continue;
+        const r = p.r * 0.28 * glint;
+        ctx.strokeStyle = i % 2 === 0 ? `rgba(244,114,182,${glint.toFixed(2)})` : `rgba(255,255,255,${glint.toFixed(2)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x - r, p.y);
+        ctx.lineTo(p.x + r, p.y);
+        ctx.moveTo(p.x, p.y - r);
+        ctx.lineTo(p.x, p.y + r);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (arch === 'vampire') {
+      // Rhythmic scarlet heartbeat vein pulse traveling down obsidian spine
+      ctx.save();
+      const beat = Math.pow(Math.max(0, Math.sin(now * 0.0042 + seed)), 4);
+      if (beat > 0.1) {
+        const step = Math.max(2, Math.floor(poses.length / 5));
+        ctx.fillStyle = `rgba(225,29,72,${(0.82 * beat).toFixed(2)})`;
+        for (let i = 1; i < poses.length - 1; i += step) {
+          const p = poses[i];
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(1.6, p.r * 0.17 * beat), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    } else if (arch === 'phantom') {
+      // Translucent spectral violet wisps undulating off dorsal edges
+      ctx.save();
+      const step = Math.max(2, Math.floor(poses.length / 4));
+      for (let i = 1; i < poses.length - 1; i += step) {
+        const p = poses[i];
+        const phase = Math.sin(now * 0.004 + i * 1.4 + seed);
+        const nx = -Math.sin(p.angle) * phase * p.r * 0.85;
+        const ny = Math.cos(p.angle) * phase * p.r * 0.85;
+        ctx.fillStyle = `rgba(216,180,254,${(0.32 + Math.abs(phase) * 0.25).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x + nx, p.y + ny, Math.max(2, p.r * 0.2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (arch === 'chrono') {
+      // Crisp cyan-gold temporal ticks pulsing sequentially down clockwork plates
+      ctx.save();
+      const activeIdx = Math.floor((now * 0.008 + seed) % Math.max(2, poses.length - 1));
+      const p = poses[Math.min(poses.length - 1, Math.max(1, activeIdx))];
+      ctx.strokeStyle = 'rgba(34,211,238,0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 0.42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (arch === 'ninja') {
+      // Restrained metallic crimson edge glint traveling along shinobi plates
+      ctx.save();
+      const idx = Math.floor(((now * 0.005 + seed) % 1) * Math.max(2, poses.length - 1));
+      const p = poses[Math.min(poses.length - 1, Math.max(1, idx))];
+      const vx = Math.cos(p.angle) * p.r * 0.4;
+      const vy = Math.sin(p.angle) * p.r * 0.4;
+      ctx.strokeStyle = 'rgba(220,38,38,0.78)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(p.x - vx, p.y - vy);
+      ctx.lineTo(p.x + vx, p.y + vy);
+      ctx.stroke();
       ctx.restore();
     }
   }

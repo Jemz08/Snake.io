@@ -50,6 +50,8 @@ import { getSnakeAbilityConfig } from './abilities/abilityConfig';
 import { ArenaWorldData, generateArenaEnvironment } from './arena/ArenaEnvironment';
 import { getArenaTheme } from './arena/arenaThemes';
 import { emitDeathEffect } from './deathEffectEmitter';
+import { getGameSettings, VfxQuality } from '../utils/settings';
+import { PixelVfxManager } from './vfx/PixelVfxManager';
 
 const WORLD_SIZE = 5600;
 const MAX_FOOD = 320;
@@ -113,6 +115,7 @@ export class GameEngine {
   public damagePopups: DamagePopup[] = [];
   public killFeed: KillNotification[] = [];
   public feedbackBanners: CombatFeedbackBanner[] = [];
+  public pixelVfx = new PixelVfxManager();
   public cameraShake = 0;
 
   // Game Mode & Progression State
@@ -163,6 +166,10 @@ export class GameEngine {
     this.initWorld();
   }
 
+  private getVfxQuality(): VfxQuality {
+    return getGameSettings().vfxQuality || 'high';
+  }
+
   private getAbilityContext(): AbilityEngineContext {
     return {
       worldSize: this.worldSize,
@@ -181,10 +188,36 @@ export class GameEngine {
       triggerCameraShake: (intensity) => {
         this.cameraShake = Math.min(14, Math.max(this.cameraShake, intensity));
       },
-      onAbilityActivated: (snake) => {
+      onAbilityActivated: (snake, worldX, worldY) => {
         if (snake.isPlayer) {
           this.sessionAbilitiesUsed++;
           updateMissionProgress('use_abilities', 1);
+        }
+        this.pixelVfx.spawnSkillActivate(snake, this.getVfxQuality(), worldX, worldY);
+      },
+      onAbilityExpired: (snake) => {
+        this.pixelVfx.spawnSkillExpire(snake, this.getVfxQuality());
+      },
+      onSpecialVfx: (kind, snake) => {
+        this.pixelVfx.spawnSpecialEvent(kind, snake, this.getVfxQuality());
+      },
+      onWorldSkillImpact: (archetype, x, y, ownerId) => {
+        const owner = this.snakes.find((s) => s.id === ownerId);
+        if (owner) {
+          this.pixelVfx.spawnSkillActivate(owner, this.getVfxQuality(), x, y);
+        } else {
+          this.pixelVfx.spawnSkillActivate(
+            {
+              id: ownerId,
+              archetype,
+              isPlayer: false,
+              angle: 0,
+              segments: [{ x, y, angle: 0 }],
+            } as Snake,
+            this.getVfxQuality(),
+            x,
+            y
+          );
         }
       },
     };
@@ -213,6 +246,7 @@ export class GameEngine {
     this.damagePopups = [];
     this.killFeed = [];
     this.feedbackBanners = [];
+    this.pixelVfx.reset();
     this.cameraShake = 0;
 
     this.initObstacles();
@@ -338,6 +372,9 @@ export class GameEngine {
       playerTrailId
     );
     this.snakes.push(this.playerSnake);
+    this.pixelVfx.setFocusPoint(this.playerSnake.x, this.playerSnake.y);
+    this.pixelVfx.prewarmForArchetype(this.playerSnake.archetype);
+    this.pixelVfx.spawnArchetypeRespawn(this.playerSnake, this.getVfxQuality());
 
     this.bossSnake = null;
     this.mostWantedSnake = null;
@@ -422,6 +459,7 @@ export class GameEngine {
       drone.targetLength = drone.length;
     }
     this.snakes.push(drone);
+    this.pixelVfx.spawnArchetypeRespawn(drone, this.getVfxQuality());
   }
 
   public initBossRaid() {
@@ -802,6 +840,7 @@ export class GameEngine {
       randomEffect
     );
     this.snakes.push(bot);
+    this.pixelVfx.spawnArchetypeRespawn(bot, this.getVfxQuality());
   }
 
   private spawnCashCoin(atX: number, atY: number, cashValue = 10) {
@@ -990,8 +1029,9 @@ export class GameEngine {
       }
     }
 
-    // 5. Particles & Popups
+    // 5. Particles, Pixel VFX & Popups
     this.updateEffects(dtScale);
+    this.pixelVfx.update(dt, this.snakes, this.getVfxQuality());
 
     // 6. Respawn depleted arena resources & bots
     if (this.foods.length < MAX_FOOD && Math.random() < 0.65 * dtScale) {
@@ -1288,12 +1328,17 @@ export class GameEngine {
       this.spawnShield(head.x, head.y - 60);
     }
 
-    // Custom elimination effect
-    const effectType: DeathEffectType =
-      victim.archetype === 'vampire'
-        ? 'retro-arcade-ghost'
-        : killer?.deathEffectId || victim.deathEffectId || 'retro-pixel-kaboom';
-    emitDeathEffect(effectType, head.x, head.y, this.explosions, this.particles, () => this.nextEntityId++);
+    // Bespoke 16-snake archetype pixel death VFX
+    this.pixelVfx.spawnArchetypeDeath(victim, this.getVfxQuality());
+
+    // Preserve player-equipped custom collectible death effects for player-involved eliminations
+    if (killer?.isPlayer || victim.isPlayer) {
+      const effectType: DeathEffectType =
+        victim.archetype === 'vampire'
+          ? 'retro-arcade-ghost'
+          : killer?.deathEffectId || victim.deathEffectId || 'retro-pixel-kaboom';
+      emitDeathEffect(effectType, head.x, head.y, this.explosions, this.particles, () => this.nextEntityId++);
+    }
 
     if (victim.isPlayer) {
       this.cameraShake = 10;
@@ -1603,6 +1648,7 @@ export class GameEngine {
         snake.levelUpPulseTimer = 0.72;
         if (snake.isPlayer) {
           playLevelUpSound();
+          this.pixelVfx.spawnSpecialEvent('levelup', snake, this.getVfxQuality());
           this.pushFeedbackBanner({
             kind: 'levelup',
             title: `Growth Lv.${newGrowthLevel}`,
@@ -1950,6 +1996,7 @@ export class GameEngine {
   private checkPickups() {
     if (this.foods.length === 0 && this.shields.length === 0) return;
 
+    const vfxQuality = this.getVfxQuality();
     const eaters: Array<{ snake: Snake; head: { x: number; y: number }; reach: number }> = [];
     for (let i = 0; i < this.snakes.length; i++) {
       const s = this.snakes[i];
@@ -1977,6 +2024,17 @@ export class GameEngine {
         const dy = head.y - food.y;
         if (dx * dx + dy * dy < totalReach * totalReach) {
           eatenFoodIds.add(item.id);
+
+          // Crisp matching-color pixel orb collection burst
+          this.pixelVfx.spawnOrbCollect(
+            food.x,
+            food.y,
+            food.color,
+            !!food.isSpecial,
+            !!food.isCashCoin,
+            snake.isPlayer,
+            vfxQuality
+          );
 
           // Spawn smooth 110ms magnetic collection arc into snake mouth
           if (this.collectingOrbs.length < 48) {

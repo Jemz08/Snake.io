@@ -23,14 +23,18 @@ import {
   drawShadowClones as renderShadowClones,
   drawSnakeSkillEffects,
 } from './abilities/abilityRenderer';
+import type { VfxQuality } from '../utils/settings';
+import { SnakeAuraRenderer } from './vfx/SnakeAuraRenderer';
+import type { PixelVfxManager, VfxLayer } from './vfx/PixelVfxManager';
 
 export class GameRenderer {
   private ctx: CanvasRenderingContext2D;
   private viewport = { minX: 0, maxX: 6000, minY: 0, maxY: 6000 };
 
-  // Pre-baked 3D top-down armored snake model renderer + atmospheric arena renderer
+  // Pre-baked 3D top-down armored snake model renderer + atmospheric arena & aura renderers
   private snakeModelRenderer = new SnakeModelRenderer();
   private arenaRenderer = new ArenaRenderer();
+  private auraRenderer = new SnakeAuraRenderer();
 
   private batteryImage: HTMLImageElement | null = null;
   private bossHeadImage: HTMLImageElement | null = null;
@@ -207,6 +211,10 @@ export class GameRenderer {
 
   public drawShadowClones(clones: ShadowClone[], timeSec: number) {
     renderShadowClones(this.ctx, clones, this.viewport, timeSec);
+  }
+
+  public drawPixelVfxLayer(pixelVfx: PixelVfxManager, layer: VfxLayer) {
+    pixelVfx.drawLayer(this.ctx, layer, this.viewport);
   }
 
   // Smooth magnetic collection light streaks arcing into snake mouth
@@ -1007,7 +1015,14 @@ export class GameRenderer {
     }
   }
 
-  public drawSnake(snake: Snake, allSnakes: Snake[] = [], timeSec = Date.now() / 1000) {
+  public drawSnake(
+    snake: Snake,
+    allSnakes: Snake[] = [],
+    timeSec = Date.now() / 1000,
+    vfxQuality: VfxQuality = 'high',
+    cameraX?: number,
+    cameraY?: number
+  ) {
     if (snake.isDead || snake.segments.length === 0) return;
 
     const head = snake.segments[0];
@@ -1035,6 +1050,15 @@ export class GameRenderer {
     const archetype = skin.archetype || snake.archetype || 'cyber';
     const isPhasing = !!(snake.isPhasing || (archetype === 'phantom' && (snake.abilityActiveTimer || 0) > 0));
     const isCloaked = !!(snake.cloakTimer && snake.cloakTimer > 0);
+
+    // Distance-based aura density/intensity attenuation (1.0 near camera -> 0.25 at screen edges)
+    let distFactor = 1.0;
+    if (cameraX !== undefined && cameraY !== undefined && !snake.isPlayer) {
+      const camDist = Math.hypot(head.x - cameraX, head.y - cameraY);
+      if (camDist > 420) {
+        distFactor = Math.max(0.25, 1 - (camDist - 420) / 950);
+      }
+    }
 
     // Compute smooth alpha (spawn materialization, Phantom Phase Shift exit warning flicker, Ninja cloak)
     let bodyAlpha = 1.0;
@@ -1116,7 +1140,13 @@ export class GameRenderer {
     const tailTipX = tailSeg.x + Math.cos(tailExhaustAngle) * (tailR * 1.6);
     const tailTipY = tailSeg.y + Math.sin(tailExhaustAngle) * (tailR * 1.6);
 
-    // 1. Tail Boost Thruster
+    const resolvedArch = ((archetype as string) === 'void' ? 'blackhole' : archetype) as SnakeArchetype;
+    if (!snake.archetype) snake.archetype = resolvedArch;
+
+    // 1a. Bespoke 16-Snake Behind-Body Elemental Aura (restrained during calm slither, reactive to boost/skill)
+    this.auraRenderer.drawAuraBehind(ctx, snake, baseRadius, timeSec, vfxQuality, distFactor, 1.0);
+
+    // 1b. Tail Boost Thruster
     if (snake.isBoosting) {
       ctx.save();
       ctx.translate(tailTipX, tailTipY);
@@ -1152,7 +1182,6 @@ export class GameRenderer {
     }
 
     // 2. Sculpted 3D Armored Snake Model
-    const resolvedArch = ((archetype as string) === 'void' ? 'blackhole' : archetype) as SnakeArchetype;
     this.snakeModelRenderer.drawSnakeModel(
       ctx,
       snake,
@@ -1215,6 +1244,17 @@ export class GameRenderer {
       ctx.stroke();
       ctx.restore();
     }
+
+    // 2b. Bespoke 16-Snake Above-Body Crisp Pixel Orbital Glints
+    this.auraRenderer.drawAuraAbove(
+      ctx,
+      snake,
+      baseRadius,
+      timeSec,
+      vfxQuality,
+      distFactor,
+      Math.max(0.08, bodyAlpha)
+    );
 
     // 3. Bespoke 16-Snake Signature Skill Visual Effects
     drawSnakeSkillEffects(ctx, snake, allSnakes, headR, timeSec);

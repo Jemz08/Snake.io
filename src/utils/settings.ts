@@ -16,6 +16,7 @@ import {
 } from './audio';
 
 export type TargetFpsOption = 60 | 90 | 120 | 144 | 'unlimited';
+export type VfxQuality = 'low' | 'medium' | 'high';
 
 export interface GameSettings {
   targetFps: TargetFpsOption;
@@ -28,9 +29,17 @@ export interface GameSettings {
   highPerformanceMode: boolean; // lowers DPR on high-DPI screens for smooth 120Hz/144Hz
   screenShake: boolean;
   graphicsQuality: 'performance' | 'balanced' | 'high';
+  vfxQuality: VfxQuality; // HIGH: full auras + pixel VFX; MEDIUM: balanced mobile; LOW: minimal
 }
 
 const SETTINGS_KEY = 'cyber_snake_game_settings_v1';
+
+function detectDefaultVfxQuality(): VfxQuality {
+  if (typeof window === 'undefined') return 'high';
+  const coarse = window.matchMedia?.('(pointer: coarse)')?.matches;
+  const small = window.innerWidth < 760 || window.innerHeight < 500;
+  return coarse && small ? 'medium' : 'high';
+}
 
 export const DEFAULT_SETTINGS: GameSettings = {
   targetFps: 120, // Default to 120 FPS for high-refresh devices like Dimensity 8350 Ultimate!
@@ -43,6 +52,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   highPerformanceMode: false,
   screenShake: true,
   graphicsQuality: 'balanced',
+  vfxQuality: detectDefaultVfxQuality(),
 };
 
 let currentSettings: GameSettings = { ...DEFAULT_SETTINGS };
